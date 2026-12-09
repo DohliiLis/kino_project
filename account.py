@@ -4,6 +4,11 @@ import os
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DB_NAME = os.path.join(BASE_DIR, "bot.db")
 
+# реализовано:
+# - создание аккаунта
+# - получение айди аккаунта
+# - получение имени аккаунта
+
 class Account:
   def __init__(self, vk_id):
 

@@ -10,8 +10,6 @@ from vk_api.keyboard import VkKeyboard, VkKeyboardColor
 import json
 import requests
 
-
-
 vk_session = vk_api.VkApi(token = VK_TOKEN) 
 vk = vk_session.get_api() 
 
@@ -37,7 +35,7 @@ keyboard_acception_name = VkKeyboard(inline = True)
 keyboard_acception_name.add_button("ДА", color = VkKeyboardColor.SECONDARY, payload = {"answer": "YES"})
 keyboard_acception_name.add_button("НЕТ", color = VkKeyboardColor.SECONDARY, payload = {"answer": "NO"})
 
-#клавиатура меню
+#клавиатура главного меню
 keyboard_main_menu = VkKeyboard(one_time = False)
 
 keyboard_main_menu.add_button("Личный список", color = VkKeyboardColor.POSITIVE, payload = {"command": "personal_list"})
@@ -45,7 +43,6 @@ keyboard_main_menu.add_line()
 keyboard_main_menu.add_button("Мои Совместные Списки", color = VkKeyboardColor.PRIMARY, payload = {"command": "view_shared_lists"})
 keyboard_main_menu.add_line()
 keyboard_main_menu.add_button("Помощь", color = VkKeyboardColor.SECONDARY, payload = {"command": "help"})
-
 
 # отслеживание этапа диалога
 dialog_state_list = {}

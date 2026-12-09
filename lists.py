@@ -4,19 +4,29 @@ import os
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DB_NAME = os.path.join(BASE_DIR, "bot.db")
 
+#реализовано:
+# - создание списка
+# - получение айди списка по имени
+# - получение списка айди записанных фильмов
+# - вывод имен совместных списков
+
+# необходимо реализовать:
+# - удаление списка
+# - проверка статуса списка
+
 class Lists:
 
-  # def get_shares_lists_names(self, user_id):
-  #   with sqlite3.connect(DB_NAME) as conn:
-  #     cursor = conn.execute("""
-  #     SELECT name
-  #     FROM lists
-  #     WHERE owner_id = ? AND type = "shared"
-  #     """,
-  #     (user_id,))
-  #     lists_names = cursor.fetchall()
+  def get_shares_lists_names(self, user_id):
+    with sqlite3.connect(DB_NAME) as conn:
+      cursor = conn.execute("""
+      SELECT name
+      FROM lists
+      WHERE owner_id = ? AND type = "shared"
+      """,
+      (user_id,))
+      lists_names = cursor.fetchall()
 
-  #   return [row[0] for row in lists_names] if lists_names else None
+    return [row[0] for row in lists_names] if lists_names else None
 
   def get_list_id(self, name):
     with sqlite3.connect(DB_NAME) as conn:
