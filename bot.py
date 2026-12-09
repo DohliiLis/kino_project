@@ -1,6 +1,7 @@
 from PERSONAL_DATA import GROUP_ID
 from PERSONAL_DATA import VK_TOKEN
 from account import Account 
+from lists import Lists
 
 import vk_api
 from vk_api.bot_longpoll import VkBotLongPoll, VkBotEventType
@@ -29,11 +30,24 @@ def send_message(peer_id, text, keyboard = None):
   vk.messages.send(**params)
 
 #здесь все клавиатуры
+
+#клавиатура подтверждения регистрации
 keyboard_acception_name = VkKeyboard(inline = True)
 
 keyboard_acception_name.add_button("ДА", color = VkKeyboardColor.SECONDARY, payload = {"answer": "YES"})
-keyboard_acception_name.add_line()
 keyboard_acception_name.add_button("НЕТ", color = VkKeyboardColor.SECONDARY, payload = {"answer": "NO"})
+
+#клавиатура меню
+keyboard_main_menu = VkKeyboard(one_time = False)
+
+keyboard_main_menu.add_button("Мои Списки", color = VkKeyboardColor.PRIMARY, payload = {"command": "view_lists"})
+keyboard_main_menu.add_line()
+keyboard_main_menu.add_button("Добавить Список", color = VkKeyboardColor.POSITIVE, payload = {"command": "create_list"})
+
+# отслеживание этапа диалога
+dialog_temp = None
+
+
 
 # регистрация пользователя
 reg_list = {}
@@ -61,8 +75,11 @@ def registrarion(text, peer_id, from_id, payload, user):
       if user.create_acc(from_id, reg_list[peer_id]):
         send_message(peer_id, 
                      "Аккаунт успешно создан! Добро пожаловать в наш бот!")
-        reg_list.pop(peer_id)
-        return
+
+        if Lists().create_list(user.get_acc_id(), "Личный Список", "personal"):
+          reg_list.pop(peer_id)
+          return
+        print("что то не так с созданием списка")
     
       send_message(peer_id,
                    "Вероятно, этот юзернейм уже занят. Придумайте новый!")
@@ -93,6 +110,3 @@ for event in longpoll.listen():
 
     if user_id is None:
       registrarion(text, peer_id, from_id, payload, user)
-
-    else:
-      print(f"Привет, {from_id} с юзом {username} и айди {user_id}!")

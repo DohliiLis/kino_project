@@ -27,9 +27,9 @@ class Account:
       cursor = conn.execute("""
       INSERT INTO accounts (vk_id, username)
       VALUES (?, ?)
-      RETURNING id
+      RETURNING id, username
       """,
       (vk_id, username))
-      result = cursor.fetchall()
+      self.acc_info = cursor.fetchone()
 
-    return True if result else False
+    return True if self.acc_info is not None else False
