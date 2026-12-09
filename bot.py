@@ -40,14 +40,23 @@ keyboard_acception_name.add_button("НЕТ", color = VkKeyboardColor.SECONDARY, 
 #клавиатура меню
 keyboard_main_menu = VkKeyboard(one_time = False)
 
-keyboard_main_menu.add_button("Мои Списки", color = VkKeyboardColor.PRIMARY, payload = {"command": "view_lists"})
+keyboard_main_menu.add_button("Личный список", color = VkKeyboardColor.POSITIVE, payload = {"command": "personal_list"})
 keyboard_main_menu.add_line()
-keyboard_main_menu.add_button("Добавить Список", color = VkKeyboardColor.POSITIVE, payload = {"command": "create_list"})
+keyboard_main_menu.add_button("Мои Совместные Списки", color = VkKeyboardColor.PRIMARY, payload = {"command": "view_shared_lists"})
+keyboard_main_menu.add_line()
+keyboard_main_menu.add_button("Помощь", color = VkKeyboardColor.SECONDARY, payload = {"command": "help"})
+
 
 # отслеживание этапа диалога
-dialog_temp = None
+dialog_state_list = {}
 
+def change_dialog_state(from_id, new_state):
+  dialog_state_list[from_id] = new_state
 
+def get_dialog_state(from_id):
+  if Account(from_id).get_acc_id is not None:
+    dialog_state_list[from_id] = "main_menu"
+  return dialog_state_list[from_id]
 
 # регистрация пользователя
 reg_list = {}
@@ -77,9 +86,9 @@ def registrarion(text, peer_id, from_id, payload, user):
                      "Аккаунт успешно создан! Добро пожаловать в наш бот!")
 
         if Lists().create_list(user.get_acc_id(), "Личный Список", "personal"):
+          change_dialog_state(from_id, "main_menu")
           reg_list.pop(peer_id)
           return
-        print("что то не так с созданием списка")
     
       send_message(peer_id,
                    "Вероятно, этот юзернейм уже занят. Придумайте новый!")
@@ -90,6 +99,27 @@ def registrarion(text, peer_id, from_id, payload, user):
       send_message(peer_id, 
                    "Окей, подумайте ещё и напишите мне!")
       return
+
+#основное меню
+def main_menu(payload, user_id, peer_id):
+
+  command = payload.get("command")
+
+  if command == "personal_list":
+    send_message(peer_id, "Тут будет персональный список!")
+    return
+
+  if command == "view_shared_lists":
+    send_message(peer_id, "Тут будут ваши совместные списки!")
+    return
+
+  if command == "help":
+    send_message(peer_id, "Этот бот предназначен для планирования просмотра кино!\n\n"
+    "Изначально вам доступен ваш единственный персональный список. Его вы можете просмотреть по кнопке [Личный список]!\n\n"
+    "Так же вы можете создавать списки для планирования просмотра вместе с своим другом!\n"
+    "Для этого перейдите в [Мои Совместные Списки] и нажмите [Создать Новый Список]\n"
+    "Будьте внимательны! Ваши записи о фильмах не копируются из личного списка в совместный и обратно. Записи могут отличаться!\n\n"
+    "Надеюсь, вам понравится пользоваться нашим KINO_BOT! ;)")
 
 #основная логика после запуска
 for event in longpoll.listen():
@@ -109,4 +139,12 @@ for event in longpoll.listen():
     username = user.get_acc_name()
 
     if user_id is None:
+      change_dialog_state(from_id, "registration")
       registrarion(text, peer_id, from_id, payload, user)
+
+    dialog_state = get_dialog_state(from_id)
+
+    if dialog_state == "main_menu":
+      if not payload:
+        send_message(peer_id, f"Добро пожаловать, {username}!", keyboard = keyboard_main_menu.get_keyboard())
+      main_menu(payload, user_id, peer_id)
