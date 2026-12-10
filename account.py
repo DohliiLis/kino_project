@@ -9,6 +9,14 @@ DB_NAME = os.path.join(BASE_DIR, "bot.db")
 # - получение айди аккаунта
 # - получение имени аккаунта
 
+#sql запросы по которым в терминале создавались таблицы
+
+# CREATE TABLE accounts (
+#     id INTEGER PRIMARY KEY AUTOINCREMENT,
+#     vk_id INTEGER UNIQUE NOT NULL,
+#     created_at TIMESTAMP DEFAULT (datetime('now', '+3 hours'))
+# , username TEXT)
+
 class Account:
   def __init__(self, vk_id):
 

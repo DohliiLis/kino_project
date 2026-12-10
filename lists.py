@@ -5,14 +5,35 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DB_NAME = os.path.join(BASE_DIR, "bot.db")
 
 #реализовано:
-# - создание списка
 # - получение айди списка по имени
 # - получение списка айди записанных фильмов
 # - вывод имен совместных списков
-
-# необходимо реализовать:
+# - проверка типа списка
+# - создание списка
 # - удаление списка
-# - проверка статуса списка
+
+#нужно реализовать:
+# - добавление в совместный список участника
+
+#запросы, по которым были созданы таблицы(делала в терминале)
+
+# CREATE TABLE lists (
+#     id INTEGER PRIMARY KEY AUTOINCREMENT,
+#     owner_id INTEGER NOT NULL,
+#     name TEXT NOT NULL
+# , type TEXT
+# CHECK (type IN ("personal", "shared")))
+
+# CREATE TABLE list_movies (
+#     list_id INTEGER NOT NULL,
+#     user_movie_id INTEGER NOT NULL UNIQUE
+# )
+
+# CREATE TABLE list_members (
+#     list_id INTEGER NOT NULL,
+#     user_id INTEGER NOT NULL,
+#     role TEXT NOT NULL CHECK (role IN ('creator', 'member'))
+# )
 
 class Lists:
 
@@ -51,7 +72,22 @@ class Lists:
 
     return [row[0] for row in movies_id] if movies_id else None
 
-  def create_list(self, user_id, name, type):
+  def is_list_personal(self, list_id):
+    with sqlite3.connect(DB_NAME) as conn:
+      cursor = conn.execute("""
+      SELECT type
+      FROM lists
+      WHERE id = ?
+      """,
+      (list_id,))
+      result = cursor.fetchone()
+
+    return True if result is not None and result[0] == "personal" else False
+
+  def create_list(self, user_id, name, type = "shared"):
+    if type == "shared" and name == "Личный Список":
+      return False
+    
     with sqlite3.connect(DB_NAME) as conn:
       cursor = conn.execute("""
       INSERT INTO lists (owner_id, name, type)
@@ -73,19 +109,39 @@ class Lists:
       result = cursor.fetchall()
     return True if result else False
 
-  # def delete_list(self, list_id):
-  #   with sqlite3.connect(DB_NAME) as conn:
-  #     cursor = conn.execute("""
-  #     DELETE FROM list_members
-  #     WHERE list_id = ?
-  #     RETURNING *
-  #     """,
-  #     (list_id,))
-  #     result_members = cursor.fetchall()
+  def delete_list(self, list_id):
+    with sqlite3.connect(DB_NAME) as conn:
+      cursor = conn.execute("""
+      DELETE FROM list_members
+      WHERE list_id = ?
+      RETURNING *
+      """,
+      (list_id,))
+      result_members = cursor.fetchall()
 
-  #     if not result_members:
-  #       return False
+      if not result_members:
+        return False
 
-  #     movies_id = self.get_movies_in_list_id(list_id)
-  #     if movies_id is not None:
-  #       with sqlite
+      movies_id = self.get_movies_in_list_id(list_id)
+      if movies_id is not None:
+        cursor = conn.execute("""
+        DELETE FROM list_movies
+        WHERE list_id = ?
+        RETURNING *
+        """,
+        (list_id,))
+        result_movies = cursor.fetchall()
+
+      if not result_movies:
+        return False
+
+      cursor = conn.execute("""
+      DELETE FROM lists
+      WHERE id = ?
+      RETURNING *
+      """,
+      (list_id,))
+      result_delete = cursor.fetchall()
+
+      return True if result_delete else False
+      
