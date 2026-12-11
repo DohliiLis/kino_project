@@ -1,11 +1,13 @@
 import sqlite3
 import os
+from datetime import datetime
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DB_NAME = os.path.join(BASE_DIR, "bot.db")
 
 # реализвано:
 # - вывод словаря из названия фильмов и их индексов по переданным индексам
+# - добавление жанров к фильму
 
 # необходимо реализовать:
 
@@ -60,8 +62,8 @@ DB_NAME = os.path.join(BASE_DIR, "bot.db")
 #     id INTEGER PRIMARY KEY AUTOINCREMENT,
 #     title TEXT UNIQUE NOT NULL,
 #     type TEXT NOT NULL CHECK (type IN ('serial', 'film')),
-#     year INTEGER NOT NULL CHECK (year <= CAST(strftime('%Y', 'now') AS INTEGER))
-# )
+#     year INTEGER NOT NULL CHECK (year > 0)
+# );
 
 # CREATE TABLE genres (
 #     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -99,4 +101,49 @@ class Movies:
       list_idx)
       movies_names_with_indexes = cursor.fetchall()
 
-    return {row[1]: row[0] for row in movies_names_with_indexes} if movies_names_with_indexes else None    
+    return {row[1]: row[0] for row in movies_names_with_indexes} if movies_names_with_indexes else None  
+
+  def create_movie(self, name, type, year, user_id):
+    if year > datetime.now().year or year <= 0:
+      return None
+    try:
+      with sqlite3.connect(DB_NAME) as conn:
+        conn.execute("""
+        INSERT INTO movies (title, type, year)
+        VALUES (?, ?, ?)
+        ON CONFLICT(title) DO NOTHING
+        """, 
+        (name, type, year))
+              
+        cursor = conn.execute("""
+        SELECT id FROM movies
+        WHERE title = ?
+        """, (name,))
+
+        movie_id = cursor.fetchone()[0]
+
+        cursor = conn.execute("""
+        INSERT INTO user_movies (user_id, movie_id, status)
+        VALUES (?, ?, 'to watch')
+        RETURNING id
+        """, (user_id, movie_id))
+
+        user_movie_id = cursor.fetchone()
+
+      return (movie_id, user_movie_id[0]) if user_movie_id else None
+
+    except sqlite3.IntegrityError:
+      return None
+
+  def add_genres_to_movie(self, movie_id, genres):
+    with sqlite3.connect(DB_NAME) as conn:
+      for i in range(len(genres)):
+        cursor = conn.execute("""
+        INSERT INTO movie_genres (movie_id, genre_id)
+        VALUES (?, ?)
+        RETURNING *
+        """,
+        (movie_id, genres[i]))
+
+        result = cursor.fetchone() 
+      return True if result is not None else False

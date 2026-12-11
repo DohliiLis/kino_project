@@ -9,11 +9,13 @@ DB_NAME = os.path.join(BASE_DIR, "bot.db")
 # - получение списка айди записанных фильмов
 # - вывод имен совместных списков
 # - проверка типа списка
+# - добавление в список фильма
 # - создание списка
 # - удаление списка
 
 #нужно реализовать:
 # - добавление в совместный список участника
+# - покидание списка участником
 # - проверка прав пользователя
 
 #запросы, по которым были созданы таблицы(делала в терминале)
@@ -84,6 +86,22 @@ class Lists:
       result = cursor.fetchone()
 
     return True if result is not None and result[0] == "personal" else False
+
+  def add_movie_to_list(self, movie_id, list_id):
+    try:
+      with sqlite3.connect(DB_NAME) as conn:
+        cursor = conn.execute("""
+        INSERT INTO list_movies (list_id, user_movie_id)
+        VALUES (?, ?)
+        """,
+        (list_id, movie_id))
+        result = cursor.fetchone()
+
+      return True if result is not None else False
+
+    except sqlite3.IntegrityError:
+      return False
+
 
   def create_list(self, user_id, name, type = "shared"):
     if type == "shared" and name == "Личный Список":

@@ -77,6 +77,31 @@ def create_keyboard_personal_movies(movies_dic):
 
   return keyboard.get_keyboard()
 
+#клавиатура выбора типа просмотра
+keyboard_choise_type = VkKeyboard(inline = True)
+keyboard_choise_type.add_button("Сериал", color = VkKeyboardColor.SECONDARY, payload = {"command": "set_type", "type": "serial"})
+keyboard_choise_type.add_button("Фильм", color = VkKeyboardColor.SECONDARY, payload = {"command": "set_type", "type": "film"})
+
+#клавиатура возврата
+keyboard_return = VkKeyboard(inline = True)
+keyboard_return.add_button("<-- Вернуться обратно", color = VkKeyboardColor.NEGATIVE, payload = {"command": "return"})
+
+#клавиатура выбора жанров
+keyboard_choise_genre = VkKeyboard(inline = True)
+keyboard_choise_genre.add_button("Драма", color = VkKeyboardColor.SECONDARY, payload = {"command": "set_genre", "genre_idx": 1})
+keyboard_choise_genre.add_button("Комедия", color = VkKeyboardColor.SECONDARY, payload = {"command": "set_genre", "genre_idx": 2})
+keyboard_choise_genre.add_line()
+keyboard_choise_genre.add_button("Боевик", color = VkKeyboardColor.SECONDARY, payload = {"command": "set_genre", "genre_idx": 3})
+keyboard_choise_genre.add_button("Детектив", color = VkKeyboardColor.SECONDARY, payload = {"command": "set_genre", "genre_idx": 4})
+keyboard_choise_genre.add_line()
+keyboard_choise_genre.add_button("Ужасы", color = VkKeyboardColor.SECONDARY, payload = {"command": "set_genre", "genre_idx": 5})
+keyboard_choise_genre.add_button("Триллер", color = VkKeyboardColor.SECONDARY, payload = {"command": "set_genre", "genre_idx": 6})
+keyboard_choise_genre.add_line()
+keyboard_choise_genre.add_button("Фантастика", color = VkKeyboardColor.SECONDARY, payload = {"command": "set_genre", "genre_idx": 7})
+keyboard_choise_genre.add_button("Мультфильм", color = VkKeyboardColor.SECONDARY, payload = {"command": "set_genre", "genre_idx": 8})
+keyboard_choise_genre.add_line()
+keyboard_choise_genre.add_button("Завершить Выбор", color = VkKeyboardColor.POSITIVE, payload = {"command": "complete"})
+
 # отслеживание этапа диалога
 dialog_state_list = {}
 
@@ -87,6 +112,28 @@ def get_dialog_state(from_id):
   if from_id not in dialog_state_list:
     dialog_state_list[from_id] = "main_menu"
   return dialog_state_list[from_id]
+
+#отслеживание нынешнего списка
+current_list_name = {}
+
+def change_current_list_name(from_id, new_name):
+  current_list_name[from_id] = new_name
+
+def get_current_list_name(from_id):
+  if from_id not in current_list_name:
+    current_list_name[from_id] = None
+  return current_list_name[from_id]
+
+# создание просмотра
+creation = {}
+
+def start_creation(from_id):
+  return creation.setdefault(from_id, {
+    "title_name": None, 
+    "title_type": None,
+    "title_year": None,
+    "genre_list": []
+    })
 
 # регистрация пользователя
 reg_list = {}
@@ -139,7 +186,9 @@ def main_menu(payload, user_id, peer_id, from_id):
     lists = Lists()
     movies = Movies()
 
-    personal_list_id = lists.get_list_id("Личный Список", user_id)
+    change_current_list_name(from_id, "Личный Список")
+
+    personal_list_id = lists.get_list_id(get_current_list_name(from_id), user_id)
     movies_in_list_id = lists.get_movies_in_list_id(personal_list_id)
     movie_names = movies.get_movies_names_with_indexes(movies_in_list_id)
 
@@ -172,7 +221,7 @@ def my_shared_lists_menu(payload, peer_id, from_id):
     return
 
   if command == "return":
-    send_message(peer_id, "Возвращаюсь в главное меню!")
+    send_message(peer_id, "Возвращаюсь в главное меню!", keyboard = keyboard_main_menu.get_keyboard())
     change_dialog_state(from_id, "main_menu")
     return
 
@@ -180,15 +229,18 @@ def my_shared_lists_menu(payload, peer_id, from_id):
     send_message(peer_id, "Скоро научусь показывать ваши списки, но пока не могу:(")
     return
 
+# персональный список
 def personal_list(payload, peer_id, from_id):
   command = payload.get("command")
 
   if command == "new_movie":
-    send_message(peer_id, "Извини, пока что не умею создавать новые просмотры :(")
+    send_message(peer_id, "Введи полное название фильма/сериала", keyboard = keyboard_return.get_keyboard())
+    change_dialog_state(from_id, "create_movie")
     return
 
   if command == "return":
-    send_message(peer_id, "Возвращаюсь в главное меню!")
+    send_message(peer_id, "Возвращаюсь в главное меню!", keyboard = keyboard_main_menu.get_keyboard())
+    change_current_list_name(from_id, None)
     change_dialog_state(from_id, "main_menu")
     return
 
@@ -196,6 +248,68 @@ def personal_list(payload, peer_id, from_id):
     send_message(peer_id, "Скоро научусь показывать инфо ваших просмотров, но пока не могу :(")
     return
 
+def create_movie(text, payload, from_id, peer_id, user_id):
+  command = payload.get("command")
+
+  if from_id not in creation.keys():
+    movie_data = start_creation(from_id)
+  else:
+    movie_data = creation[from_id]
+
+  if movie_data["title_name"] is None:
+    movie_data["title_name"] = text
+    send_message(peer_id, "Пожалуйста, выберите тип просмотра из предложенных: ", keyboard = keyboard_choise_type.get_keyboard())
+    return
+
+  if command == "set_type" and movie_data["title_type"] is None:
+    type = payload.get("type")
+    movie_data["title_type"] = type
+    send_message(peer_id, "Введите год выпуска фильма/сериала", keyboard = keyboard_return.get_keyboard())
+    return
+
+  if movie_data["title_year"] is None:
+    try:
+      movie_data["title_year"] = int(text)
+      send_message(peer_id, "Выберите жанры вашего просмотра:", keyboard = keyboard_choise_genre.get_keyboard())
+      return
+
+    except ValueError:
+      send_message(peer_id, "Вероятно, вы ввели не число...")
+      return
+
+  if command == "set_genre":
+    genre_idx = payload.get("genre_idx")
+    movie_data["genre_list"].append(genre_idx)
+    send_message(peer_id, "Следующий жанр...", keyboard = keyboard_choise_genre.get_keyboard())
+    return
+
+  if command == "complete":
+    if len(movie_data["genre_list"]) == 0:
+      send_message(peer_id, "Необходимо выбрать хотя бы один жанр...", keyboard = keyboard_choise_genre.get_keyboard())
+      return
+
+    movies = Movies()
+    lists = Lists()
+
+    result = movies.create_movie(movie_data["title_name"], movie_data["title_type"], movie_data["title_year"], user_id)
+
+    movie_id = result[0]
+    if movies.add_genres_to_movie(movie_id, movie_data["genre_list"]):
+
+      list_id = lists.get_list_id(get_current_list_name(from_id), user_id)
+      lists.add_movie_to_list(movie_id, list_id)
+      send_message(peer_id, "Успешно создан новый просмотр! Возаращаем на главную...", keyboard = keyboard_main_menu.get_keyboard())
+      change_current_list_name(from_id, None)
+      change_dialog_state(from_id, "main_menu")
+
+      return
+    
+  if command == "return":
+    send_message(peer_id, "Возвращаем на главную...", keyboard = keyboard_main_menu.get_keyboard())
+    change_dialog_state("main_menu")
+    return
+
+  
 #основная логика обработки ответа
 for event in longpoll.listen():
   if event.type == VkBotEventType.MESSAGE_NEW:
@@ -229,3 +343,6 @@ for event in longpoll.listen():
 
     elif dialog_state == "personal_list":
       personal_list(payload, peer_id, from_id)
+
+    elif dialog_state == "create_movie":
+      create_movie(text, payload, from_id, peer_id, user_id)
