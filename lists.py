@@ -14,6 +14,7 @@ DB_NAME = os.path.join(BASE_DIR, "bot.db")
 
 #нужно реализовать:
 # - добавление в совместный список участника
+# - проверка прав пользователя
 
 #запросы, по которым были созданы таблицы(делала в терминале)
 
@@ -41,22 +42,22 @@ class Lists:
     with sqlite3.connect(DB_NAME) as conn:
       cursor = conn.execute("""
       SELECT name
-      FROM lists
-      WHERE owner_id = ? AND type = "shared"
+      FROM list_members
+      WHERE user_id = ?
       """,
       (user_id,))
       lists_names = cursor.fetchall()
 
     return [row[0] for row in lists_names] if lists_names else None
 
-  def get_list_id(self, name):
+  def get_list_id(self, name, user_id):
     with sqlite3.connect(DB_NAME) as conn:
       cursor = conn.execute("""
       SELECT id
       FROM lists
-      WHERE name = ?
+      WHERE name = ? AND owner_id = ?
       """,
-      (name,))
+      (name, user_id))
       list_id = cursor.fetchone()
     return list_id[0] if list_id is not None else None
 

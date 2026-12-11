@@ -2,6 +2,7 @@ from PERSONAL_DATA import GROUP_ID
 from PERSONAL_DATA import VK_TOKEN
 from account import Account 
 from lists import Lists
+from movies import Movies
 
 import vk_api
 from vk_api.bot_longpoll import VkBotLongPoll, VkBotEventType
@@ -54,6 +55,22 @@ def create_keyboard_lists(shared_lists_names):
   if shared_lists_names is not None:
     for i in range(len(shared_lists_names)):
       keyboard.add_button(shared_lists_names[i], color = VkKeyboardColor.SECONDARY, payload = {"command": "view_list", "list_idx": i})
+      keyboard.add_line()
+
+  keyboard.add_button("<-- Вернуться обратно", color = VkKeyboardColor.NEGATIVE, payload = {"command": "return"})
+
+  return keyboard.get_keyboard()
+
+#динамическая клавиатура для фильмов личного списка
+def create_keyboard_personal_movies(movies_dic):
+  keyboard = VkKeyboard(inline = True)
+
+  keyboard.add_button("Добавить Просмотр", color = VkKeyboardColor.POSITIVE, payload = {"command": "new_movie"})
+  keyboard.add_line()
+
+  if movies_dic is not None:
+    for movie, idx in movies_dic.items():
+      keyboard.add_button(movie, color = VkKeyboardColor.SECONDARY, payload = {"command": "view_movie_info", "index": idx})
       keyboard.add_line()
 
   keyboard.add_button("<-- Вернуться обратно", color = VkKeyboardColor.NEGATIVE, payload = {"command": "return"})
@@ -119,11 +136,20 @@ def main_menu(payload, user_id, peer_id, from_id):
   command = payload.get("command")
 
   if command == "personal_list":
-    send_message(peer_id, "Тут будет персональный список!")
+    lists = Lists()
+    movies = Movies()
+
+    personal_list_id = lists.get_list_id("Личный Список", user_id)
+    movies_in_list_id = lists.get_movies_in_list_id(personal_list_id)
+    movie_names = movies.get_movies_names_with_indexes(movies_in_list_id)
+
+    send_message(peer_id, "Мой Список", keyboard = create_keyboard_personal_movies(movie_names))
+    change_dialog_state(from_id, "personal_list")
     return
 
   if command == "view_shared_lists":
-    shared_lists_names = Lists().get_shares_lists_names(user_id)
+    lists = Lists()
+    shared_lists_names = lists.get_shares_lists_names(user_id)
 
     send_message(peer_id, "Мои Совместные Списки", keyboard = create_keyboard_lists(shared_lists_names))
     change_dialog_state(from_id, "my_shared_lists_menu")
@@ -154,7 +180,23 @@ def my_shared_lists_menu(payload, peer_id, from_id):
     send_message(peer_id, "Скоро научусь показывать ваши списки, но пока не могу:(")
     return
 
-#основная логика после запуска
+def personal_list(payload, peer_id, from_id):
+  command = payload.get("command")
+
+  if command == "new_movie":
+    send_message(peer_id, "Извини, пока что не умею создавать новые просмотры :(")
+    return
+
+  if command == "return":
+    send_message(peer_id, "Возвращаюсь в главное меню!")
+    change_dialog_state(from_id, "main_menu")
+    return
+
+  if command == "view_movie_info":
+    send_message(peer_id, "Скоро научусь показывать инфо ваших просмотров, но пока не могу :(")
+    return
+
+#основная логика обработки ответа
 for event in longpoll.listen():
   if event.type == VkBotEventType.MESSAGE_NEW:
 
@@ -184,3 +226,6 @@ for event in longpoll.listen():
 
     elif dialog_state == "my_shared_lists_menu":
       my_shared_lists_menu(payload, peer_id, from_id)
+
+    elif dialog_state == "personal_list":
+      personal_list(payload, peer_id, from_id)
