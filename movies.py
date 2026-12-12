@@ -11,10 +11,10 @@ DB_NAME = os.path.join(BASE_DIR, "bot.db")
 # - добавление фильма
 # - получние списка жанров фильма по индексу
 # - выведение информации о фильме
+# - изменение статуса фильма
 
 # необходимо реализовать:
 
-# - изменение статуса фильма
 # - удаление списка фильмов по индексам
 # - удаление одного фильма 
 # - добавление комментария/таймкода/последней серии/рейтинга/ссылки
@@ -192,3 +192,16 @@ class Movies:
       personal_info = cursor.fetchone()
 
     return {"personal_comment": personal_info[0], "rating": personal_info[1]} if personal_info is not None else None
+
+  def change_movie_status(self, movie_id, new_status):
+    with sqlite3.connect(DB_NAME) as conn:
+      cursor = conn.execute("""
+      UPDATE user_movies
+      SET status = ?
+      WHERE id = ?
+      RETURNING *
+      """,
+      (new_status, movie_id))
+
+      result = cursor.fetchall()
+    return True if result else False

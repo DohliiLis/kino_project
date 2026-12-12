@@ -1,0 +1,93 @@
+from vk_api.keyboard import VkKeyboard, VkKeyboardColor
+
+#здесь все клавиатуры
+
+#клавиатура подтверждения регистрации
+keyboard_acception_name = VkKeyboard(inline = True)
+
+keyboard_acception_name.add_button("ДА", color = VkKeyboardColor.SECONDARY, payload = {"answer": "YES"})
+keyboard_acception_name.add_button("НЕТ", color = VkKeyboardColor.SECONDARY, payload = {"answer": "NO"})
+
+#клавиатура главного меню
+keyboard_main_menu = VkKeyboard(one_time = False)
+
+keyboard_main_menu.add_button("Личный список", color = VkKeyboardColor.POSITIVE, payload = {"command": "personal_list"})
+keyboard_main_menu.add_line()
+keyboard_main_menu.add_button("Мои Совместные Списки", color = VkKeyboardColor.PRIMARY, payload = {"command": "view_shared_lists"})
+keyboard_main_menu.add_line()
+keyboard_main_menu.add_button("Помощь", color = VkKeyboardColor.SECONDARY, payload = {"command": "help"})
+
+#динамическая клавиатура для совместных списков
+def create_keyboard_lists(shared_lists_names):
+  keyboard = VkKeyboard(inline = True)
+
+  keyboard.add_button("Создать Совместный Список", color = VkKeyboardColor.POSITIVE, payload = {"command": "new_shared_list"})
+  keyboard.add_line()
+
+  if shared_lists_names is not None:
+    for i in range(len(shared_lists_names)):
+      keyboard.add_button(shared_lists_names[i], color = VkKeyboardColor.SECONDARY, payload = {"command": "view_list", "list_idx": i})
+      keyboard.add_line()
+
+  keyboard.add_button("<-- Вернуться обратно", color = VkKeyboardColor.NEGATIVE, payload = {"command": "return"})
+
+  return keyboard.get_keyboard()
+
+#динамическая клавиатура для фильмов личного списка
+def create_keyboard_personal_movies(movies_dic):
+  keyboard = VkKeyboard(inline = True)
+
+  keyboard.add_button("Добавить Просмотр", color = VkKeyboardColor.POSITIVE, payload = {"command": "new_movie"})
+  keyboard.add_line()
+
+  if movies_dic is not None:
+    for movie, idx in movies_dic.items():
+      keyboard.add_button(movie, color = VkKeyboardColor.SECONDARY, payload = {"command": "view_movie_info", "index": idx})
+      keyboard.add_line()
+
+  keyboard.add_button("<-- Вернуться обратно", color = VkKeyboardColor.NEGATIVE, payload = {"command": "return"})
+
+  return keyboard.get_keyboard()
+
+#клавиатура выбора типа просмотра
+keyboard_choise_type = VkKeyboard(inline = True)
+keyboard_choise_type.add_button("Сериал", color = VkKeyboardColor.SECONDARY, payload = {"command": "set_type", "type": "serial"})
+keyboard_choise_type.add_button("Фильм", color = VkKeyboardColor.SECONDARY, payload = {"command": "set_type", "type": "film"})
+
+#клавиатура возврата
+keyboard_return = VkKeyboard(inline = True)
+keyboard_return.add_button("<-- Вернуться обратно", color = VkKeyboardColor.NEGATIVE, payload = {"command": "return"})
+
+#клавиатура выбора жанров
+keyboard_choise_genre = VkKeyboard(inline = True)
+
+keyboard_choise_genre.add_button("Драма", color = VkKeyboardColor.SECONDARY, payload = {"command": "set_genre", "genre_idx": 1})
+keyboard_choise_genre.add_button("Комедия", color = VkKeyboardColor.SECONDARY, payload = {"command": "set_genre", "genre_idx": 2})
+keyboard_choise_genre.add_line()
+keyboard_choise_genre.add_button("Боевик", color = VkKeyboardColor.SECONDARY, payload = {"command": "set_genre", "genre_idx": 3})
+keyboard_choise_genre.add_button("Детектив", color = VkKeyboardColor.SECONDARY, payload = {"command": "set_genre", "genre_idx": 4})
+keyboard_choise_genre.add_line()
+keyboard_choise_genre.add_button("Ужасы", color = VkKeyboardColor.SECONDARY, payload = {"command": "set_genre", "genre_idx": 5})
+keyboard_choise_genre.add_button("Триллер", color = VkKeyboardColor.SECONDARY, payload = {"command": "set_genre", "genre_idx": 6})
+keyboard_choise_genre.add_line()
+keyboard_choise_genre.add_button("Фантастика", color = VkKeyboardColor.SECONDARY, payload = {"command": "set_genre", "genre_idx": 7})
+keyboard_choise_genre.add_button("Мультфильм", color = VkKeyboardColor.SECONDARY, payload = {"command": "set_genre", "genre_idx": 8})
+keyboard_choise_genre.add_line()
+keyboard_choise_genre.add_button("Завершить Выбор", color = VkKeyboardColor.POSITIVE, payload = {"command": "complete"})
+
+#клавиатура действий с просмотром
+keyboard_action_with_movie = VkKeyboard(inline = True)
+
+keyboard_action_with_movie.add_button("Изменить Статус Просмотра", color = VkKeyboardColor.PRIMARY, payload = {"command": "set_new_status"})
+keyboard_action_with_movie.add_line()
+keyboard_action_with_movie.add_button("Добавить ссылку на просмотр", color = VkKeyboardColor.POSITIVE, payload = {"command": "set_link"})
+keyboard_action_with_movie.add_line()
+keyboard_action_with_movie.add_button("Установить просмотренный эпизод", color = VkKeyboardColor.SECONDARY, payload = {"command": "set_episode"})
+keyboard_action_with_movie.add_button("Установить таймкод", color = VkKeyboardColor.SECONDARY, payload = {"command": "set_timestamp"})
+keyboard_action_with_movie.add_line()
+keyboard_action_with_movie.add_button("Добавить комментарий", color = VkKeyboardColor.SECONDARY, payload = {"command": "set_comment"})
+keyboard_action_with_movie.add_button("Добавить рейтинг", color = VkKeyboardColor.SECONDARY, payload = {"command": "set_rating"})
+keyboard_action_with_movie.add_line()
+keyboard_action_with_movie.add_button("Удалить просмотр", color = VkKeyboardColor.NEGATIVE, payload = {"command": "delete"})
+keyboard_action_with_movie.add_line()
+keyboard_action_with_movie.add_button("<-- Вернуться обратно", color = VkKeyboardColor.NEGATIVE, payload = {"command": "return"})
