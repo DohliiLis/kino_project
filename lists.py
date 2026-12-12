@@ -44,8 +44,10 @@ class Lists:
     with sqlite3.connect(DB_NAME) as conn:
       cursor = conn.execute("""
       SELECT name
-      FROM list_members
-      WHERE user_id = ?
+      FROM lists
+      INNER JOIN list_members
+      ON list_members.list_id = lists.id
+      WHERE list_members.user_id = ? AND lists.name != "Личный Список"
       """,
       (user_id,))
       lists_names = cursor.fetchall()

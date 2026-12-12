@@ -8,13 +8,13 @@ DB_NAME = os.path.join(BASE_DIR, "bot.db")
 # реализвано:
 # - вывод словаря из названия фильмов и их индексов по переданным индексам
 # - добавление жанров к фильму
+# - добавление фильма
+# - получние списка жанров фильма по индексу
+# - выведение информации о фильме
 
 # необходимо реализовать:
 
-# - получние списка жанров фильма по индексу
-# - выведение информации о фильме
 # - изменение статуса фильма
-# - добавление фильма
 # - удаление списка фильмов по индексам
 # - удаление одного фильма 
 # - добавление комментария/таймкода/последней серии/рейтинга/ссылки
@@ -147,3 +147,48 @@ class Movies:
 
         result = cursor.fetchone() 
       return True if result is not None else False
+
+  def get_movie_genres(self, user_movie_id):
+    with sqlite3.connect(DB_NAME) as conn:
+      cursor = conn.execute("""
+      SELECT name
+      FROM genres
+      INNER JOIN movie_genres
+      ON genres.id = movie_genres.genre_id
+      INNER JOIN user_movies
+      ON user_movies.movie_id = movie_genres.movie_id
+      WHERE user_movies.id = ?
+      """,
+      (user_movie_id,))
+      genres = cursor.fetchall()
+
+    return ", ".join(row[0] for row in genres) if genres else None
+
+  def get_movie_info(self, user_movie_id):
+    with sqlite3.connect(DB_NAME) as conn:
+      cursor = conn.execute("""
+      SELECT movies.title, movies.type, movies.year, user_movies.status, user_movies.watch_link, user_movies.last_episode, user_movies.last_timestamp
+      FROM movies
+      INNER JOIN user_movies
+      ON movies.id = user_movies.movie_id
+      WHERE user_movies.id = ?
+      """,
+      (user_movie_id,))
+
+      movie_info = cursor.fetchone()
+
+    return {"title": movie_info[0], "type": movie_info[1], "year": movie_info[2], "status": movie_info[3], "watch_link": movie_info[4], 
+            "last_episode": movie_info[5], "last_timestamp": movie_info[6]} if movie_info is not None else None
+
+  def get_personal_movie_info(self, user_movie_id):
+    with sqlite3.connect(DB_NAME) as conn:
+      cursor = conn.execute("""
+      SELECT personal_comment, rating
+      FROM user_movies
+      WHERE id = ?
+      """,
+      (user_movie_id,))
+
+      personal_info = cursor.fetchone()
+
+    return {"personal_comment": personal_info[0], "rating": personal_info[1]} if personal_info is not None else None

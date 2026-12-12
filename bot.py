@@ -88,6 +88,7 @@ keyboard_return.add_button("<-- Вернуться обратно", color = VkKe
 
 #клавиатура выбора жанров
 keyboard_choise_genre = VkKeyboard(inline = True)
+
 keyboard_choise_genre.add_button("Драма", color = VkKeyboardColor.SECONDARY, payload = {"command": "set_genre", "genre_idx": 1})
 keyboard_choise_genre.add_button("Комедия", color = VkKeyboardColor.SECONDARY, payload = {"command": "set_genre", "genre_idx": 2})
 keyboard_choise_genre.add_line()
@@ -101,6 +102,23 @@ keyboard_choise_genre.add_button("Фантастика", color = VkKeyboardColor
 keyboard_choise_genre.add_button("Мультфильм", color = VkKeyboardColor.SECONDARY, payload = {"command": "set_genre", "genre_idx": 8})
 keyboard_choise_genre.add_line()
 keyboard_choise_genre.add_button("Завершить Выбор", color = VkKeyboardColor.POSITIVE, payload = {"command": "complete"})
+
+#клавиатура действий с просмотром
+keyboard_action_with_movie = VkKeyboard(inline = True)
+
+keyboard_action_with_movie.add_button("Изменить Статус Просмотра", color = VkKeyboardColor.PRIMARY, payload = {"command": "set_new_status"})
+keyboard_action_with_movie.add_line()
+keyboard_action_with_movie.add_button("Добавить ссылку на просмотр", color = VkKeyboardColor.POSITIVE, payload = {"command": "set_link"})
+keyboard_action_with_movie.add_line()
+keyboard_action_with_movie.add_button("Установить просмотренный эпизод", color = VkKeyboardColor.SECONDARY, payload = {"command": "set_episode"})
+keyboard_action_with_movie.add_button("Установить таймкод", color = VkKeyboardColor.SECONDARY, payload = {"command": "set_timestamp"})
+keyboard_action_with_movie.add_line()
+keyboard_action_with_movie.add_button("Добавить комментарий", color = VkKeyboardColor.SECONDARY, payload = {"command": "set_comment"})
+keyboard_action_with_movie.add_button("Добавить рейтинг", color = VkKeyboardColor.SECONDARY, payload = {"command": "set_rating"})
+keyboard_action_with_movie.add_line()
+keyboard_action_with_movie.add_button("Удалить просмотр", color = VkKeyboardColor.NEGATIVE, payload = {"command": "delete"})
+keyboard_action_with_movie.add_line()
+keyboard_action_with_movie.add_button("<-- Вернуться обратно", color = VkKeyboardColor.NEGATIVE, payload = {"command": "return"})
 
 # отслеживание этапа диалога
 dialog_state_list = {}
@@ -135,6 +153,38 @@ def start_creation(from_id):
     "genre_list": []
     })
 
+
+#вывод информации
+def print_movie_info(idx):
+    
+  movies = Movies()
+  info = movies.get_movie_info(idx)
+  genres = movies.get_movie_genres(idx)
+  personal_info = movies.get_personal_movie_info(idx)
+
+  type = "Фильм" if info['type'] == "film" else "Сериал"
+  if info['status'] == "to watch":
+    status = "в планах"
+  elif info['statis'] == "watching":
+    status = "смотрю"
+  elif info['status'] == "completed":
+    status = "просмотрено"
+  else:
+    status = "любимый"
+
+  send_message(peer_id, f"Инфо просмотра: \n\n" \
+  f"Название: \"{info['title']}\"\n"
+  f"Тип: {type}\n"
+  f"Год выпуска: {info['year']}\n"
+  f"Жанры: {genres}\n"
+  f"Статус просмотра: {status}\n\n"
+  f"Ссылка на просмотр: {info['watch_link'] if info['watch_link'] is not None else "не добавлена"}\n"
+  f"Последний просмотренный эпизод: {info['last_episode'] if info['last_episode'] is not None else "не добавлен"}\n"
+  f"Последний таймкод: {info['last_timestamp'] if info['last_timestamp'] is not None else "не добавлен"}\n\n"
+  f"Мой комментарий: {personal_info['personal_comment'] if personal_info['personal_comment'] is not None else "не добавлен"}\n"
+  f"Моя оценка: {"⭐" * personal_info['rating'] if personal_info['rating'] is not None else "отсутствует"}\n", 
+   keyboard = keyboard_action_with_movie.get_keyboard())
+  
 # регистрация пользователя
 reg_list = {}
 
@@ -245,7 +295,9 @@ def personal_list(payload, peer_id, from_id):
     return
 
   if command == "view_movie_info":
-    send_message(peer_id, "Скоро научусь показывать инфо ваших просмотров, но пока не могу :(")
+    idx = payload.get("index")
+    print_movie_info(idx)
+    change_dialog_state(from_id, idx)
     return
 
 def create_movie(text, payload, from_id, peer_id, user_id):
@@ -309,7 +361,50 @@ def create_movie(text, payload, from_id, peer_id, user_id):
     change_dialog_state("main_menu")
     return
 
-  
+def action_with_movie(peer_id, from_id, payload):
+  command = payload.get("command")
+
+  if command == "set_new_status":
+    send_message(peer_id, "Пока не умею менять статус просмотра, но обязательно научусь..:(")
+    return
+
+  if command == "set_link":
+    send_message(peer_id, "Пока не умею добавлять ссылки, но обязательно научусь..:(")
+    return
+
+  if command == "set_episode":
+    send_message(peer_id, "Пока не умею добавлять эпизод, но обязательно научусь..:(")
+    return
+
+  if command == "set_timestamp":
+    send_message(peer_id, "Пока не умею добавлять таймкод, но обязательно научусь..:(")
+    return
+
+  if command == "set_comment":
+    send_message(peer_id, "Пока не умею добавлять комментарий, но обязательно научусь..:(")
+    return
+
+  if command == "set_rating":
+    send_message(peer_id, "Пока не умею добавлять рейтинг, но обязательно научусь..:(")
+    return
+
+  if command == "delete":
+    send_message(peer_id, "Пока не умею удалять просмотр, но обязательно научусь..:(")
+    return
+
+  if command == "return":
+    idx = get_dialog_state(from_id)
+    lists = Lists()
+    movies = Movies()
+    
+    personal_list_id = lists.get_list_id(get_current_list_name(from_id), user_id)
+    movies_in_list_id = lists.get_movies_in_list_id(personal_list_id)
+    movie_names = movies.get_movies_names_with_indexes(movies_in_list_id)
+
+    send_message(peer_id, "Мой Список", keyboard = create_keyboard_personal_movies(movie_names))
+    change_dialog_state(from_id, "personal_list" if get_current_list_name(from_id) == "Личный Список" else "main_menu")
+    return
+
 #основная логика обработки ответа
 for event in longpoll.listen():
   if event.type == VkBotEventType.MESSAGE_NEW:
@@ -346,3 +441,6 @@ for event in longpoll.listen():
 
     elif dialog_state == "create_movie":
       create_movie(text, payload, from_id, peer_id, user_id)
+
+    elif type(dialog_state) is int:
+      action_with_movie(peer_id, from_id, payload)
