@@ -1,5 +1,6 @@
 from bot.states import users_data
 from bot.vk_client import send_message
+from bot.keyboards import keyboard_new_status
 
 from handlers.personal_list import print_personal_movie_info
 
