@@ -91,3 +91,14 @@ keyboard_action_with_movie.add_line()
 keyboard_action_with_movie.add_button("Удалить просмотр", color = VkKeyboardColor.NEGATIVE, payload = {"command": "delete"})
 keyboard_action_with_movie.add_line()
 keyboard_action_with_movie.add_button("<-- Вернуться обратно", color = VkKeyboardColor.NEGATIVE, payload = {"command": "return"})
+
+#клавиатура выбора статуса
+keyboard_new_status = VkKeyboard(inline = True)
+
+keyboard_new_status.add_button("В Планах", color = VkKeyboardColor.SECONDARY, payload = {"command": "change_status", "new_status": "to watch"})
+keyboard_new_status.add_button("Смотрю", color = VkKeyboardColor.SECONDARY, payload = {"command": "change_status", "new_status": "watching"})
+keyboard_new_status.add_line()
+keyboard_new_status.add_button("Просмотрено", color = VkKeyboardColor.SECONDARY, payload = {"command": "change_status", "new_status": "completed"})
+keyboard_new_status.add_button("Любимый", color = VkKeyboardColor.SECONDARY, payload = {"command": "change_status", "new_status": "favorite"})
+keyboard_new_status.add_line()
+keyboard_new_status.add_button("<-- Вернуться обратно", color = VkKeyboardColor.NEGATIVE, payload = {"command": "return"})

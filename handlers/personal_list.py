@@ -2,11 +2,10 @@ from bot.vk_client import send_message
 from bot.states import users_data
 from bot.keyboards import keyboard_main_menu, keyboard_return, keyboard_action_with_movie
 
-
 from database.movies import Movies
 
 #вывод информации о фильме
-def print_movie_info(idx, peer_id):
+def print_personal_movie_info(idx, peer_id):
     
   movies = Movies()
   info = movies.get_movie_info(idx)
@@ -59,6 +58,7 @@ def personal_list(payload, peer_id, from_id):
 
   if command == "view_movie_info":
     idx = payload.get("index")
-    print_movie_info(idx, peer_id)
-    users_data[from_id]["state"] = idx
+    print_personal_movie_info(idx, peer_id)
+    users_data[from_id]["current_movie"] = idx
+    users_data[from_id]["state"] = "private_movie"
     return

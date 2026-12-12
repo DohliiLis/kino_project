@@ -2,8 +2,8 @@ from bot.vk_client import send_message
 from bot.states import users_data
 from bot.keyboards import keyboard_choise_type, keyboard_return, keyboard_choise_genre, keyboard_main_menu
 
-from lists import Lists
-from movies import Movies
+from database.lists import Lists
+from database.movies import Movies
 
 # создание фильма
 def create_movie(text, payload, from_id, peer_id, user_id):

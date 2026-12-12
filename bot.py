@@ -12,8 +12,9 @@ from handlers.shared_lists_menu import my_shared_lists_menu
 from handlers.personal_list import personal_list
 from handlers.movie_creation import create_movie
 from handlers.private_movie_actions import action_with_private_movie
+from handlers.change_movie_status import set_new_status
 
-from account import Account
+from database.account import Account
 
 def handle_message(message):
 
@@ -54,11 +55,15 @@ def handle_message(message):
   elif dialog_state == "create_movie":
     create_movie(text, payload, from_id, peer_id, user_id)
 
-  elif type(dialog_state) is int:
+  elif dialog_state == "private_movie":
     action_with_private_movie(peer_id, from_id, user_id, payload)
 
+  elif dialog_state == "change_movie_status":
+    set_new_status(from_id, peer_id, payload)
+
+
 if __name__ == "__main__":
-  
+
   for event in longpoll.listen():
 
     if event.type == VkBotEventType.MESSAGE_NEW:

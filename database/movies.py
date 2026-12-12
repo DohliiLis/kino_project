@@ -12,6 +12,7 @@ DB_NAME = os.path.join(BASE_DIR, "bot.db")
 # - получние списка жанров фильма по индексу
 # - выведение информации о фильме
 # - изменение статуса фильма
+# - получение статуса фильма
 
 # необходимо реализовать:
 
@@ -205,3 +206,16 @@ class Movies:
 
       result = cursor.fetchall()
     return True if result else False
+
+  def take_movie_status(self, movie_id):
+    with sqlite3.connect(DB_NAME) as conn:
+      cursor = conn.execute("""
+      SELECT status
+      FROM user_movies
+      WHERE id = ?
+      """,
+      (movie_id,))
+
+      current_status = cursor.fetchone()
+
+    return current_status[0] if current_status is not None else None
