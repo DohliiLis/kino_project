@@ -2,8 +2,8 @@ from bot.states import users_data
 from bot.vk_client import send_message
 from bot.keyboards import create_keyboard_personal_movies, create_keyboard_lists
 
-from lists import Lists
-from movies import Movies
+from database.lists import Lists
+from database.movies import Movies
 
 #вывод персонального списка
 def show_personal_list(from_id, user_id, peer_id):

@@ -3,7 +3,7 @@ from bot.states import users_data
 from bot.keyboards import keyboard_main_menu, keyboard_return, keyboard_action_with_movie
 
 
-from movies import Movies
+from database.movies import Movies
 
 #вывод информации о фильме
 def print_movie_info(idx, peer_id):

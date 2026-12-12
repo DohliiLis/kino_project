@@ -15,47 +15,52 @@ from handlers.private_movie_actions import action_with_private_movie
 
 from account import Account
 
-#основная логика обработки ответа
-for event in longpoll.listen():
-  if event.type == VkBotEventType.MESSAGE_NEW:
+def handle_message(message):
 
-    message = event.obj.message
-    text = message["text"]
-    peer_id = message["peer_id"]
-    from_id = message["from_id"]
-    payload = json.loads(message.get("payload")) if message.get("payload") else {}
+  text = message["text"]
+  peer_id = message["peer_id"]
+  from_id = message["from_id"]
+  payload = json.loads(message.get("payload")) if message.get("payload") else {}
 
-    if from_id < 0: #это типа проверка на то что пишет человек. у сообществ отрицательнвй айди обычно
-      continue
+  if from_id < 0: #это типа проверка на то что пишет человек. у сообществ отрицательнвй айди обычно
+    return
 
-    user = Account(from_id)
+  user = Account(from_id)
+  user_id = user.get_acc_id()
+  username = user.get_acc_name()
+
+  if from_id not in users_data:
+    get_user_data(from_id)
+
+  if user_id is None:
+    registration(text, peer_id, from_id, payload, user)
     user_id = user.get_acc_id()
-    username = user.get_acc_name()
-
-    if from_id not in users_data:
-      get_user_data(from_id)
-
     if user_id is None:
-      registration(text, peer_id, from_id, payload, user)
-      user_id = user.get_acc_id()
-      if user_id is None:
-        continue
+      return
 
-    dialog_state = users_data[from_id]["state"]
+  dialog_state = users_data[from_id]["state"]
 
-    if dialog_state == "main_menu":
-      if not payload:
-        send_message(peer_id, f"Добро пожаловать, {username}!", keyboard = keyboard_main_menu.get_keyboard())
-      main_menu(payload, user_id, peer_id, from_id)
+  if dialog_state == "main_menu":
+    if not payload:
+      send_message(peer_id, f"Добро пожаловать, {username}!", keyboard = keyboard_main_menu.get_keyboard())
+    main_menu(payload, user_id, peer_id, from_id)
 
-    elif dialog_state == "my_shared_lists_menu":
-      my_shared_lists_menu(payload, peer_id, from_id)
+  elif dialog_state == "my_shared_lists_menu":
+    my_shared_lists_menu(payload, peer_id, from_id)
 
-    elif dialog_state == "personal_list":
-      personal_list(payload, peer_id, from_id)
+  elif dialog_state == "personal_list":
+    personal_list(payload, peer_id, from_id)
 
-    elif dialog_state == "create_movie":
-      create_movie(text, payload, from_id, peer_id, user_id)
+  elif dialog_state == "create_movie":
+    create_movie(text, payload, from_id, peer_id, user_id)
 
-    elif type(dialog_state) is int:
-      action_with_private_movie(peer_id, from_id, user_id, payload)
+  elif type(dialog_state) is int:
+    action_with_private_movie(peer_id, from_id, user_id, payload)
+
+if __name__ == "__main__":
+  
+  for event in longpoll.listen():
+
+    if event.type == VkBotEventType.MESSAGE_NEW:
+
+      handle_message(event.obj.message)

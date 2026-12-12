@@ -1,4 +1,4 @@
-from lists import Lists
+from database.lists import Lists
 
 from bot.keyboards import keyboard_acception_name
 from bot.vk_client import send_message
