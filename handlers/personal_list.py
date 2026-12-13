@@ -1,6 +1,6 @@
 from bot.vk_client import send_message
 from bot.states import users_data
-from bot.keyboards import keyboard_main_menu, keyboard_return, keyboard_action_with_movie
+from bot.keyboards import keyboard_main_menu, keyboard_return, create_keyboard_action_with_movie
 
 from database.movies import Movies
 
@@ -26,7 +26,7 @@ def print_personal_movie_info(idx, peer_id):
   last_episode = info['last_episode'] if info['last_episode'] is not None else "не добавлен"
   last_timestamp = info['last_timestamp'] if info['last_timestamp'] is not None else "не добавлен"
   comment = personal_info['personal_comment'] if personal_info['personal_comment'] is not None else "не добавлен"
-  rating = "⭐" * personal_info['rating'] if personal_info['rating'] is not None else "отсутствует"
+  rating = "⭐" * int(personal_info['rating']) if personal_info['rating'] is not None else "отсутствует"
 
   send_message(peer_id, f"Инфо просмотра: \n\n" \
   f"Название: \"{info['title']}\"\n"
@@ -39,7 +39,7 @@ def print_personal_movie_info(idx, peer_id):
   f"Последний таймкод: {last_timestamp}\n\n"
   f"Мой комментарий: {comment}\n"
   f"Моя оценка: {rating}\n", 
-   keyboard = keyboard_action_with_movie.get_keyboard())
+  keyboard = create_keyboard_action_with_movie(idx))
 
 # персональный список
 def personal_list(payload, peer_id, from_id):

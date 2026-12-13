@@ -1,5 +1,7 @@
 from vk_api.keyboard import VkKeyboard, VkKeyboardColor
 
+from database.movies import Movies
+
 #здесь все клавиатуры
 
 #клавиатура подтверждения регистрации
@@ -76,21 +78,50 @@ keyboard_choise_genre.add_line()
 keyboard_choise_genre.add_button("Завершить Выбор", color = VkKeyboardColor.POSITIVE, payload = {"command": "complete"})
 
 #клавиатура действий с просмотром
-keyboard_action_with_movie = VkKeyboard(inline = True)
+def create_keyboard_action_with_movie(movie_id):
+  keyboard = VkKeyboard(inline = True)
 
-keyboard_action_with_movie.add_button("Изменить Статус Просмотра", color = VkKeyboardColor.PRIMARY, payload = {"command": "set_new_status"})
-keyboard_action_with_movie.add_line()
-keyboard_action_with_movie.add_button("Добавить ссылку на просмотр", color = VkKeyboardColor.POSITIVE, payload = {"command": "set_link"})
-keyboard_action_with_movie.add_line()
-keyboard_action_with_movie.add_button("Установить просмотренный эпизод", color = VkKeyboardColor.SECONDARY, payload = {"command": "set_episode"})
-keyboard_action_with_movie.add_button("Установить таймкод", color = VkKeyboardColor.SECONDARY, payload = {"command": "set_timestamp"})
-keyboard_action_with_movie.add_line()
-keyboard_action_with_movie.add_button("Добавить комментарий", color = VkKeyboardColor.SECONDARY, payload = {"command": "set_comment"})
-keyboard_action_with_movie.add_button("Добавить рейтинг", color = VkKeyboardColor.SECONDARY, payload = {"command": "set_rating"})
-keyboard_action_with_movie.add_line()
-keyboard_action_with_movie.add_button("Удалить просмотр", color = VkKeyboardColor.NEGATIVE, payload = {"command": "delete"})
-keyboard_action_with_movie.add_line()
-keyboard_action_with_movie.add_button("<-- Вернуться обратно", color = VkKeyboardColor.NEGATIVE, payload = {"command": "return"})
+  movie = Movies()
+
+  keyboard.add_button("Изменить Статус Просмотра", color = VkKeyboardColor.PRIMARY, payload = {"command": "set_new_status"})
+  keyboard.add_line()
+
+  if movie.is_info_is_NULL(movie_id, "watch_link"):
+    keyboard.add_button("Добавить ссылку на просмотр", color = VkKeyboardColor.POSITIVE, payload = {"command": "set_link"})
+  else:
+    keyboard.add_button("Удалить ссылку на просмотр", color = VkKeyboardColor.NEGATIVE, payload = {"command": "delete_link"})
+
+  keyboard.add_line()
+
+  if movie.get_movie_info(movie_id)["type"] != "film":
+    if movie.is_info_is_NULL(movie_id, "last_episode"):
+      keyboard.add_button("Установить просмотренный эпизод", color = VkKeyboardColor.POSITIVE, payload = {"command": "set_episode"})
+    else:
+      keyboard.add_button("Удалить последний эпизод", color = VkKeyboardColor.NEGATIVE, payload = {"command": "delete_episode"})
+
+  if movie.is_info_is_NULL(movie_id, "last_timestamp"):
+    keyboard.add_button("Установить таймкод", color = VkKeyboardColor.POSITIVE, payload = {"command": "set_timestamp"})
+  else:
+    keyboard.add_button("Удалить таймкод", color = VkKeyboardColor.NEGATIVE, payload = {"command": "delete_timestamp"})
+  
+  keyboard.add_line()
+
+  if movie.is_info_is_NULL(movie_id, "personal_comment"):
+    keyboard.add_button("Добавить комментарий", color = VkKeyboardColor.POSITIVE, payload = {"command": "set_comment"})
+  else:
+    keyboard.add_button("Удалить комментарий", color = VkKeyboardColor.NEGATIVE, payload = {"command": "delete_comment"})
+
+  if movie.is_info_is_NULL(movie_id, "rating"):
+    keyboard.add_button("Добавить рейтинг", color = VkKeyboardColor.POSITIVE, payload = {"command": "set_rating"})
+  else:
+    keyboard.add_button("Удалить рейтинг", color = VkKeyboardColor.NEGATIVE, payload = {"command": "delete_rating"})
+
+  keyboard.add_line()
+  keyboard.add_button("Удалить просмотр", color = VkKeyboardColor.NEGATIVE, payload = {"command": "delete"})
+  keyboard.add_line()
+  keyboard.add_button("<-- Вернуться обратно", color = VkKeyboardColor.NEGATIVE, payload = {"command": "return"})
+
+  return keyboard.get_keyboard()
 
 #клавиатура выбора статуса
 keyboard_new_status = VkKeyboard(inline = True)

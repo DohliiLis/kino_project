@@ -13,13 +13,13 @@ DB_NAME = os.path.join(BASE_DIR, "bot.db")
 # - выведение информации о фильме
 # - изменение статуса фильма
 # - получение статуса фильма
+# - добавление комментария/таймкода/последней серии/рейтинга/ссылки
+# - проверка наличия комментария/таймкода/последней серии/рейтинга/ссылки
 
 # необходимо реализовать:
 
 # - удаление списка фильмов по индексам
 # - удаление одного фильма 
-# - добавление комментария/таймкода/последней серии/рейтинга/ссылки
-# - проверка наличия комментария/таймкода/последней серии/рейтинга/ссылки
 # - удаление комментария/таймкода/последней серии/рейтинга/ссылки
 
 # SQL запросы по которым создавались таблицы:
@@ -219,3 +219,44 @@ class Movies:
       current_status = cursor.fetchone()
 
     return current_status[0] if current_status is not None else None
+
+  def set_personal_info(self, movie_id, set_to, info):
+    with sqlite3.connect(DB_NAME) as conn:
+      cursor = conn.execute(f"""
+      UPDATE user_movies
+      SET {set_to} = ?
+      WHERE id = ?
+      RETURNING *
+      """,
+      (info, movie_id))
+
+      result = cursor.fetchall()
+
+    return True if result else False
+
+  def is_info_is_NULL(self, movie_id, take_from):
+    with sqlite3.connect(DB_NAME) as conn:
+      cursor = conn.execute(f"""
+      SELECT {take_from}
+      FROM user_movies
+      WHERE id = ?
+      """,
+      (movie_id,))
+
+      result = cursor.fetchone()
+
+    return True if result[0] is None else False
+
+  def delete_personal_info(self, movie_id, delete_from):
+    with sqlite3.connect(DB_NAME) as conn:
+      cursor = conn.execute(f"""
+      UPDATE user_movies
+      SET {delete_from} = NULL
+      WHERE id = ?
+      RETURNING *
+      """,
+      (movie_id, ))
+      
+      result = cursor.fetchall()
+
+    return True if result else False

@@ -13,6 +13,7 @@ from handlers.personal_list import personal_list
 from handlers.movie_creation import create_movie
 from handlers.private_movie_actions import action_with_private_movie
 from handlers.change_movie_status import set_new_status
+from handlers.work_with_personal_datas import change_link, change_last_episode, change_last_timestamp, change_comment, change_rating
 
 from database.account import Account
 
@@ -60,6 +61,21 @@ def handle_message(message):
 
   elif dialog_state == "change_movie_status":
     set_new_status(from_id, peer_id, payload)
+
+  elif dialog_state == "work_with_link":
+    change_link(payload, text, peer_id, from_id)
+
+  elif dialog_state == "work_with_episode":
+    change_last_episode(payload, text, peer_id, from_id)
+
+  elif dialog_state == "work_with_timestamp":
+    change_last_timestamp(peer_id, payload, text, from_id)
+
+  elif dialog_state == "work_with_comment":
+    change_comment(payload, text, from_id, peer_id)
+
+  elif dialog_state == "work_with_rating":
+    change_rating(payload, text, from_id, peer_id)
 
 
 if __name__ == "__main__":
