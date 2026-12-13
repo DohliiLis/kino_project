@@ -15,12 +15,11 @@ DB_NAME = os.path.join(BASE_DIR, "bot.db")
 # - получение статуса фильма
 # - добавление комментария/таймкода/последней серии/рейтинга/ссылки
 # - проверка наличия комментария/таймкода/последней серии/рейтинга/ссылки
-
-# необходимо реализовать:
-
+# - удаление комментария/таймкода/последней серии/рейтинга/ссылки
 # - удаление списка фильмов по индексам
 # - удаление одного фильма 
-# - удаление комментария/таймкода/последней серии/рейтинга/ссылки
+
+# необходимо реализовать:
 
 # SQL запросы по которым создавались таблицы:
 
@@ -63,7 +62,8 @@ DB_NAME = os.path.join(BASE_DIR, "bot.db")
 #     id INTEGER PRIMARY KEY AUTOINCREMENT,
 #     title TEXT UNIQUE NOT NULL,
 #     type TEXT NOT NULL CHECK (type IN ('serial', 'film')),
-#     year INTEGER NOT NULL CHECK (year > 0)
+#     year INTEGER NOT NULL CHECK (year > 0),
+#     normalized_title TEXT UNIQUE
 # );
 
 # CREATE TABLE genres (
@@ -84,6 +84,24 @@ DB_NAME = os.path.join(BASE_DIR, "bot.db")
 # )
 
 class Movies:
+
+  def normalize_title(self, title):
+    return title.strip().casefold()
+
+  def get_normalise_title(self, user_movie_id):
+    with sqlite3.connect(DB_NAME) as conn:
+      cursor = conn.execute("""
+      SELECT normalized_title
+      FROM movies
+      JOIN user_movies
+      ON user_movies.movie_id = movies.id
+      WHERE user_movies.id = ?
+      """,
+      (user_movie_id,))
+
+      normalized = cursor.fetchone()
+
+    return normalized[0] if normalized is not None else None
 
   def get_movies_names_with_indexes(self, list_idx):
     if not list_idx:
@@ -107,22 +125,25 @@ class Movies:
   def create_movie(self, name, type, year, user_id):
     if year > datetime.now().year or year <= 0:
       return None
+
+    name = name.strip()
+    normalized_title = self.normalize_title(name)
+
     try:
       with sqlite3.connect(DB_NAME) as conn:
         conn.execute("""
-        INSERT INTO movies (title, type, year)
-        VALUES (?, ?, ?)
-        ON CONFLICT(title) DO NOTHING
-        """, 
-        (name, type, year))
-              
+        INSERT INTO movies (title, normalized_title, type, year)
+        VALUES (?, ?, ?, ?)
+        ON CONFLICT(normalized_title) DO NOTHING
+        """,
+        (name, normalized_title, type, year))
+
         cursor = conn.execute("""
         SELECT id FROM movies
-        WHERE title = ?
-        """, (name,))
+        WHERE normalized_title = ?
+        """, (normalized_title,))
 
         movie_id = cursor.fetchone()[0]
-
         cursor = conn.execute("""
         INSERT INTO user_movies (user_id, movie_id, status)
         VALUES (?, ?, 'to watch')
@@ -131,7 +152,7 @@ class Movies:
 
         user_movie_id = cursor.fetchone()
 
-      return (movie_id, user_movie_id[0]) if user_movie_id else None
+        return (movie_id, user_movie_id[0]) if user_movie_id else None
 
     except sqlite3.IntegrityError:
       return None
@@ -140,14 +161,12 @@ class Movies:
     with sqlite3.connect(DB_NAME) as conn:
       for i in range(len(genres)):
         cursor = conn.execute("""
-        INSERT INTO movie_genres (movie_id, genre_id)
+        INSERT OR IGNORE INTO movie_genres (movie_id, genre_id)
         VALUES (?, ?)
-        RETURNING *
         """,
         (movie_id, genres[i]))
-
-        result = cursor.fetchone() 
-      return True if result is not None else False
+ 
+      return True
 
   def get_movie_genres(self, user_movie_id):
     with sqlite3.connect(DB_NAME) as conn:
@@ -257,6 +276,32 @@ class Movies:
       """,
       (movie_id, ))
       
+      result = cursor.fetchall()
+
+    return True if result else False
+
+  def delete_movie_by_index(self, movie_id):
+    with sqlite3.connect(DB_NAME) as conn:
+      cursor = conn.execute("""
+      DELETE FROM user_movies
+      WHERE id = ?
+      RETURNING *
+      """,
+      (movie_id,))
+
+      result = cursor.fetchall()
+
+    return True if result else False
+
+  def delete_movies_by_indexes(self, list_movie_id):
+    with sqlite3.connect(DB_NAME) as conn:
+      cursor = conn.execute("""
+      DELETE FROM user_movies
+      WHERE id = ?
+      RETURNING *
+      """,
+      list_movie_id)
+
       result = cursor.fetchall()
 
     return True if result else False

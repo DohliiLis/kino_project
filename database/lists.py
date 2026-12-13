@@ -12,6 +12,7 @@ DB_NAME = os.path.join(BASE_DIR, "bot.db")
 # - добавление в список фильма
 # - создание списка
 # - удаление списка
+# - удаление фильма из списка
 
 #нужно реализовать:
 # - добавление в совместный список участника
@@ -104,7 +105,21 @@ class Lists:
     except sqlite3.IntegrityError:
       return False
 
+  def delete_movie_from_list(self, movie_id, list_id):
+    try:
+      with sqlite3.connect(DB_NAME) as conn:
+        cursor = conn.execute("""
+        DELETE FROM list_movies
+        WHERE list_id = ? AND movie_id = ?
+        """,
+        (list_id, movie_id))
+        result = cursor.fetchone()
 
+      return True if result is not None else False
+
+    except sqlite3.IntegrityError:
+      return False
+  
   def create_list(self, user_id, name, type = "shared"):
     if type == "shared" and name == "Личный Список":
       return False

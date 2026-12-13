@@ -5,10 +5,10 @@ from database.movies import Movies
 #здесь все клавиатуры
 
 #клавиатура подтверждения регистрации
-keyboard_acception_name = VkKeyboard(inline = True)
+keyboard_acception = VkKeyboard(inline = True)
 
-keyboard_acception_name.add_button("ДА", color = VkKeyboardColor.SECONDARY, payload = {"answer": "YES"})
-keyboard_acception_name.add_button("НЕТ", color = VkKeyboardColor.SECONDARY, payload = {"answer": "NO"})
+keyboard_acception.add_button("ДА", color = VkKeyboardColor.SECONDARY, payload = {"answer": "YES"})
+keyboard_acception.add_button("НЕТ", color = VkKeyboardColor.SECONDARY, payload = {"answer": "NO"})
 
 #клавиатура главного меню
 keyboard_main_menu = VkKeyboard(one_time = False)

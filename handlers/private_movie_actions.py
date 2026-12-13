@@ -1,6 +1,6 @@
 from bot.vk_client import send_message
 from bot.states import users_data
-from bot.keyboards import keyboard_new_status, keyboard_return
+from bot.keyboards import keyboard_new_status, keyboard_return, keyboard_acception
 
 from handlers.personal_list import print_personal_movie_info
 
@@ -68,7 +68,8 @@ def action_with_private_movie(peer_id, from_id, user_id, payload):
     return
 
   if command == "delete":
-    send_message(peer_id, "Пока не умею удалять просмотр, но обязательно научусь..:(")
+    send_message(peer_id, "Вы уверены?", keyboard = keyboard_acception.get_keyboard())
+    users_data[from_id]["state"] = "delete_movie"
     return
 
   if command == "return":

@@ -1,6 +1,6 @@
 from database.lists import Lists
 
-from bot.keyboards import keyboard_acception_name
+from bot.keyboards import keyboard_acception
 from bot.vk_client import send_message
 from bot.states import users_data
 
@@ -20,7 +20,7 @@ def registration(text, peer_id, from_id, payload, user):
   if reg_list[peer_id] is None:
     reg_list[peer_id] = text
     send_message(peer_id, 
-                 "Вы уверены, что вам нравится это имя?", keyboard_acception_name.get_keyboard())
+                 "Вы уверены, что вам нравится это имя?", keyboard_acception.get_keyboard())
     return
 
   if payload:

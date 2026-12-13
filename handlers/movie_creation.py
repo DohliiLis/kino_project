@@ -45,14 +45,30 @@ def create_movie(text, payload, from_id, peer_id, user_id):
     movies = Movies()
     lists = Lists()
 
+    list_id = lists.get_list_id(users_data[from_id]["current_list"], user_id)
     result = movies.create_movie(movie_data["title_name"], movie_data["title_type"], movie_data["title_year"], user_id)
-
     movie_id = result[0]
+    user_movie_id = result[1]
+
+    if lists.get_movies_in_list_id(list_id) is not None:
+      for i in lists.get_movies_in_list_id(list_id):
+        if movies.get_normalise_title(i) == movies.get_normalise_title(user_movie_id):
+          movies.delete_movie_by_index(user_movie_id)
+          send_message(peer_id, "Такой просмотр уже есть в этом списке! Возвращаюсь на главное меню!", keyboard = keyboard_main_menu.get_keyboard())
+          users_data[from_id]["current_list"] = None
+          users_data[from_id]["creation"] = {
+          "title_name": None,
+          "title_type": None,
+          "title_year": None,
+          "genre_list": []
+          }
+          users_data[from_id]["state"] = "main_menu"
+          return
+
     if movies.add_genres_to_movie(movie_id, movie_data["genre_list"]):
 
-      list_id = lists.get_list_id(users_data[from_id]["current_list"], user_id)
-      lists.add_movie_to_list(movie_id, list_id)
-      send_message(peer_id, "Успешно создан новый просмотр! Возаращаем на главную...", keyboard = keyboard_main_menu.get_keyboard())
+      lists.add_movie_to_list(user_movie_id, list_id)
+      send_message(peer_id, "Успешно создан новый просмотр! Возвращаем на главную...", keyboard = keyboard_main_menu.get_keyboard())
 
       users_data[from_id]["current_list"] = None
       users_data[from_id]["creation"] = {
