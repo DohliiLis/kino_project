@@ -58,9 +58,11 @@ class Lists:
   def get_list_id(self, name, user_id):
     with sqlite3.connect(DB_NAME) as conn:
       cursor = conn.execute("""
-      SELECT id
+      SELECT lists.id
       FROM lists
-      WHERE name = ? AND owner_id = ?
+      JOIN list_members
+      ON list_members.list_id = lists.id
+      WHERE lists.name = ? AND list_members.user_id = ?
       """,
       (name, user_id))
       list_id = cursor.fetchone()

@@ -8,13 +8,15 @@ from bot.states import users_data, get_user_data
 
 from handlers.registration import registration
 from handlers.main_menu import main_menu
-from handlers.shared_lists_menu import my_shared_lists_menu
 from handlers.personal_list import personal_list
 from handlers.movie_creation import create_movie
 from handlers.private_movie_actions import action_with_private_movie
 from handlers.change_movie_status import set_new_status
 from handlers.work_with_personal_datas import change_link, change_last_episode, change_last_timestamp, change_comment, change_rating
 from handlers.delete_movie import delete_movie
+
+from handlers.shared_lists_menu import my_shared_lists_menu
+from handlers.shared_list_creation import create_shared_list
 
 from database.account import Account
 
@@ -81,6 +83,8 @@ def handle_message(message):
   elif dialog_state == "delete_movie":
     delete_movie(payload, peer_id, from_id, user_id)
 
+  elif dialog_state == "create_shared_list":
+    create_shared_list(text, payload, peer_id, from_id, user_id)
 
 if __name__ == "__main__":
 
