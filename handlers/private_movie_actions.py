@@ -3,6 +3,7 @@ from bot.states import users_data
 from bot.keyboards import keyboard_new_status, keyboard_return, keyboard_acception
 
 from handlers.personal_list import print_personal_movie_info
+from handlers.shared_list import print_shared_movie_info
 
 from database.movies import Movies
 
@@ -12,6 +13,7 @@ from handlers.main_menu import show_personal_list
 def action_with_private_movie(peer_id, from_id, user_id, payload):
   command = payload.get("command")
   movie = Movies()
+  movie_id = users_data[from_id]["current_movie"]
 
   if command == "set_new_status":
     send_message(peer_id, "Выберите новый статус просмотра", keyboard = keyboard_new_status.get_keyboard())
@@ -24,8 +26,12 @@ def action_with_private_movie(peer_id, from_id, user_id, payload):
     return
 
   if command == "delete_link":
-    movie.delete_personal_info(users_data[from_id]["current_movie"], "watch_link")
-    print_personal_movie_info(users_data[from_id]["current_movie"], peer_id)
+    movie.delete_personal_info(movie_id, "watch_link")
+    if users_data[from_id]["current_list"] == "Личный Список":
+        print_personal_movie_info(movie_id, peer_id)
+               
+    else:
+      print_shared_movie_info(movie_id, peer_id)
     return
 
   if command == "set_episode":
@@ -35,7 +41,11 @@ def action_with_private_movie(peer_id, from_id, user_id, payload):
 
   if command == "delete_episode":
     movie.delete_personal_info(users_data[from_id]["current_movie"], "last_episode")
-    print_personal_movie_info(users_data[from_id]["current_movie"], peer_id)
+    if users_data[from_id]["current_list"] == "Личный Список":
+      print_personal_movie_info(movie_id, peer_id)
+               
+    else:
+      print_shared_movie_info(movie_id, peer_id)
 
   if command == "set_timestamp":
     send_message(peer_id, "Введите час, на котором вы остановились", keyboard = keyboard_return.get_keyboard())
@@ -44,7 +54,11 @@ def action_with_private_movie(peer_id, from_id, user_id, payload):
 
   if command == "delete_timestamp":
     movie.delete_personal_info(users_data[from_id]["current_movie"], "last_timestamp")
-    print_personal_movie_info(users_data[from_id]["current_movie"], peer_id)
+    if users_data[from_id]["current_list"] == "Личный Список":
+        print_personal_movie_info(movie_id, peer_id)
+               
+    else:
+      print_shared_movie_info(movie_id, peer_id)
     return
   
   if command == "set_comment":

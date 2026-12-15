@@ -44,7 +44,7 @@ class Lists:
   def get_shares_lists_names(self, user_id):
     with sqlite3.connect(DB_NAME) as conn:
       cursor = conn.execute("""
-      SELECT name
+      SELECT lists.name, lists.id
       FROM lists
       INNER JOIN list_members
       ON list_members.list_id = lists.id
@@ -53,7 +53,7 @@ class Lists:
       (user_id,))
       lists_names = cursor.fetchall()
 
-    return [row[0] for row in lists_names] if lists_names else None
+    return {row[0]: row[1] for row in lists_names} if lists_names else None
 
   def get_list_id(self, name, user_id):
     with sqlite3.connect(DB_NAME) as conn:
@@ -112,7 +112,7 @@ class Lists:
       with sqlite3.connect(DB_NAME) as conn:
         cursor = conn.execute("""
         DELETE FROM list_movies
-        WHERE list_id = ? AND movie_id = ?
+        WHERE list_id = ? AND user_movie_id = ?
         """,
         (list_id, movie_id))
         result = cursor.fetchone()
@@ -182,4 +182,17 @@ class Lists:
       result_delete = cursor.fetchall()
 
       return True if result_delete else False
+
+  def get_user_role(self, list_id, user_id):
+    with sqlite3.connect(DB_NAME) as conn:
+      cursor = conn.execute("""
+      SELECT role
+      FROM list_members
+      WHERE list_id = ? AND user_id = ?
+      """,
+      (list_id, user_id))
+
+      role = cursor.fetchone()
+
+    return role[0] if role is not None else None
       

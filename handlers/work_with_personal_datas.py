@@ -5,18 +5,20 @@ from bot.vk_client import send_message
 from bot.keyboards import keyboard_return
 
 from handlers.personal_list import print_personal_movie_info
+from handlers.shared_list import print_shared_movie_info
 
 from database.movies import Movies
 
 def return_back(movie_id, peer_id, from_id):
+  users_data[from_id]["state"] = "private_movie"
+  if from_id in temp.keys():
+        temp.pop(from_id)
+        
   if users_data[from_id]["current_list"] == "Личный Список":
-    users_data[from_id]["state"] = "private_movie"
-    if from_id in temp.keys():
-      temp.pop(from_id)
     print_personal_movie_info(movie_id, peer_id)
            
   else:
-    users_data[from_id]["state"] = "shared_movie"
+    print_shared_movie_info(movie_id, peer_id)
 
     
 def is_valid_url(text):

@@ -27,8 +27,8 @@ def create_keyboard_lists(shared_lists_names):
   keyboard.add_line()
 
   if shared_lists_names is not None:
-    for i in range(len(shared_lists_names)):
-      keyboard.add_button(shared_lists_names[i], color = VkKeyboardColor.SECONDARY, payload = {"command": "view_list", "list_idx": i})
+    for list_name, idx in shared_lists_names.items():
+      keyboard.add_button(list_name, color = VkKeyboardColor.SECONDARY, payload = {"command": "view_list", "list_idx": idx, "name": list_name})
       keyboard.add_line()
 
   keyboard.add_button("<-- Вернуться обратно", color = VkKeyboardColor.NEGATIVE, payload = {"command": "return"})
@@ -49,6 +49,28 @@ def create_keyboard_personal_movies(movies_dic):
 
   keyboard.add_button("<-- Вернуться обратно", color = VkKeyboardColor.NEGATIVE, payload = {"command": "return"})
 
+  return keyboard.get_keyboard()
+
+def create_keyboard_shared_movies(movies_dic, role):
+  keyboard = VkKeyboard(inline = True)
+
+  keyboard.add_button("Добавить Просмотр", color = VkKeyboardColor.POSITIVE, payload = {"command": "new_movie"})
+  keyboard.add_line()
+
+  if movies_dic is not None:
+    for movie, idx in movies_dic.items():
+      keyboard.add_button(movie, color = VkKeyboardColor.SECONDARY, payload = {"command": "view_movie_info", "index": idx})
+      keyboard.add_line()
+
+  keyboard.add_button("<-- Вернуться обратно", color = VkKeyboardColor.NEGATIVE, payload = {"command": "return"})
+
+  keyboard.add_line()
+  
+  if role == "creator":
+    keyboard.add_button("Удалить Список", color = VkKeyboardColor.NEGATIVE, payload = {"command": "delete_list"})
+  else:
+    keyboard.add_button("Покинуть Список", color = VkKeyboardColor.NEGATIVE, payload = {"command": "leave_list"})
+  
   return keyboard.get_keyboard()
 
 #клавиатура выбора типа просмотра
@@ -133,3 +155,38 @@ keyboard_new_status.add_button("Просмотрено", color = VkKeyboardColor
 keyboard_new_status.add_button("Любимый", color = VkKeyboardColor.SECONDARY, payload = {"command": "change_status", "new_status": "favorite"})
 keyboard_new_status.add_line()
 keyboard_new_status.add_button("<-- Вернуться обратно", color = VkKeyboardColor.NEGATIVE, payload = {"command": "return"})
+
+#клавиатура для shared фильмов
+
+def create_shared_movie_keyboard(movie_id):
+  keyboard = VkKeyboard(inline = True)
+
+  movie = Movies()
+
+  keyboard.add_button("Изменить Статус Просмотра", color = VkKeyboardColor.PRIMARY, payload = {"command": "set_new_status"})
+  keyboard.add_line()
+
+  if movie.is_info_is_NULL(movie_id, "watch_link"):
+    keyboard.add_button("Добавить ссылку на просмотр", color = VkKeyboardColor.POSITIVE, payload = {"command": "set_link"})
+  else:
+    keyboard.add_button("Удалить ссылку на просмотр", color = VkKeyboardColor.NEGATIVE, payload = {"command": "delete_link"})
+
+  keyboard.add_line()
+
+  if movie.get_movie_info(movie_id)["type"] != "film":
+    if movie.is_info_is_NULL(movie_id, "last_episode"):
+      keyboard.add_button("Установить просмотренный эпизод", color = VkKeyboardColor.POSITIVE, payload = {"command": "set_episode"})
+    else:
+      keyboard.add_button("Удалить последний эпизод", color = VkKeyboardColor.NEGATIVE, payload = {"command": "delete_episode"})
+
+  if movie.is_info_is_NULL(movie_id, "last_timestamp"):
+    keyboard.add_button("Установить таймкод", color = VkKeyboardColor.POSITIVE, payload = {"command": "set_timestamp"})
+  else:
+    keyboard.add_button("Удалить таймкод", color = VkKeyboardColor.NEGATIVE, payload = {"command": "delete_timestamp"})
+  
+  keyboard.add_line()
+  keyboard.add_button("Удалить просмотр", color = VkKeyboardColor.NEGATIVE, payload = {"command": "delete"})
+  keyboard.add_line()
+  keyboard.add_button("<-- Вернуться обратно", color = VkKeyboardColor.NEGATIVE, payload = {"command": "return"})
+
+  return keyboard.get_keyboard()
