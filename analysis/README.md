@@ -19,18 +19,18 @@
 ![График сравнения конкурентов](competitor.png)
 
 Для примера рассматривались сервисы:
-1)Letterboxd
-2)Trakt
-3)SIMKL
-4)Serializd
-5)SeriesGuide
-6)Showly
-7)Moviebase
-8)Sofa Time
-9)TV Forecast
-10)Muvy
-11)Showvie
-12)WatchList
+1) Letterboxd
+2) Trakt
+3) SIMKL
+4) Serializd
+5) SeriesGuide
+6) Showly
+7) Moviebase
+8) Sofa Time
+9) TV Forecast
+10) Muvy
+11) Showvie
+12) WatchList
 
 Среди приведённых сервисов SIMKL имеет полный описанный выше функционал, наиболее приближены к нему Trakt и Showvie, в которых отсутсвует лишь случайный выбор просмотра.
 
