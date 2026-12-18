@@ -35,9 +35,9 @@ def create_keyboard_lists(shared_lists_names, invitations, page=0):
   keyboard = VkKeyboard(inline=True)
   keyboard.add_button("Создать Совместный Список", color=VkKeyboardColor.POSITIVE, payload={"command": "new_shared_list"})
   keyboard.add_line()
-  items = [(f"Приглашение #{idx}: {name}", {"command": "invitation", "id": idx})
+  items = [(f"Приглашение от: {name}", {"command": "invitation", "id": idx})
            for idx, name, owner in invitations]
-  items += [(f"#{idx} {name}", {"command": "view_list", "list_idx": idx})
+  items += [(f"{name}", {"command": "view_list", "list_idx": idx})
             for name, idx in shared_lists_names]
   add_page(keyboard, items, page, 4)
   return keyboard.get_keyboard()
