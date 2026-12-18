@@ -2,8 +2,7 @@ from bot.states import users_data
 from bot.vk_client import send_message
 from bot.keyboards import keyboard_new_status
 
-from handlers.personal_list import print_personal_movie_info
-from handlers.shared_list import print_shared_movie_info
+from handlers.work_with_personal_datas import return_back
 
 from database.movies import Movies
 
@@ -22,25 +21,8 @@ def set_new_status(from_id, peer_id, payload):
       return
 
     if movie.change_movie_status(users_data[from_id]["current_movie"], new_status):
-      users_data[from_id]["state"] = "private_movie" if users_data[from_id]["current_list"] == "Личный Список" else "shared_list"
-
-    if users_data[from_id]["state"] == "private_movie":
-
-      print_personal_movie_info(users_data[from_id]["current_movie"], peer_id)
-      return
-
-    else:
-      print_shared_movie_info(users_data[from_id]["current_movie"], peer_id)
-      return
+      return_back(users_data[from_id]["current_movie"], peer_id, from_id)
+    return
 
   if command == "return":
-    users_data[from_id]["state"] = "private_movie" if users_data[from_id]["current_list"] == "Личный Список" else "shared_list"
-
-    if users_data[from_id]["state"] == "private_movie":
-
-      print_personal_movie_info(users_data[from_id]["current_movie"], peer_id)
-      return
-
-    else:
-      print_shared_movie_info(users_data[from_id]["current_movie"], peer_id)
-      return
+    return_back(users_data[from_id]["current_movie"], peer_id, from_id)

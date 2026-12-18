@@ -8,13 +8,14 @@ from handlers.personal_list import print_personal_movie_info
 from handlers.shared_list import print_shared_movie_info
 
 from database.movies import Movies
+from database.lists import Lists
 
 def return_back(movie_id, peer_id, from_id):
   users_data[from_id]["state"] = "private_movie"
   if from_id in temp.keys():
         temp.pop(from_id)
         
-  if users_data[from_id]["current_list"] == "Личный Список":
+  if Lists().is_list_personal(users_data[from_id]["current_list"]):
     print_personal_movie_info(movie_id, peer_id)
            
   else:
@@ -22,12 +23,15 @@ def return_back(movie_id, peer_id, from_id):
 
     
 def is_valid_url(text):
-    parsed = urlparse(text)
+    try:
+        parsed = urlparse(text)
+    except ValueError:
+        return False
 
     return (
         parsed.scheme in ("http", "https")
         and bool(parsed.netloc)
-        and "." in parsed.netloc
+        and "." in (parsed.hostname or "") and not any(c.isspace() for c in text)
     )
 
 temp = {}
@@ -42,24 +46,8 @@ def create_temp(from_id):
   })
 
 def create_format_timestamp(from_id):
-  timestamp = ""
-
-  if temp[from_id]["hour"]//10 > 0:
-    timestamp+= f"{temp[from_id]["hour"]}:"
-  else:
-    timestamp += f"0{temp[from_id]["hour"]}:"
-
-  if temp[from_id]["minute"]//10 > 0:
-    timestamp += f"{temp[from_id]["minute"]}:"
-  else:
-    timestamp += f"0{temp[from_id]["minute"]}:"
-
-  if temp[from_id]["second"]//10 > 0:
-    timestamp += f"{temp[from_id]["second"]}"
-  else:
-    timestamp += f"0{temp[from_id]["second"]}"
-
-  return timestamp
+  parts = temp[from_id]
+  return f"{parts['hour']:02}:{parts['minute']:02}:{parts['second']:02}"
 
 def change_link(payload, text, peer_id, from_id):
   command = payload.get("command")
@@ -104,7 +92,7 @@ def change_last_episode(payload, text, peer_id, from_id):
       if temp[from_id]["episode"] is None:
         temp[from_id]["episode"] = number
 
-      if movie.set_personal_info(movie_id, "last_episode", f"Сезон {temp[from_id]["season"]}, Серия {temp[from_id]["episode"]}"):
+      if movie.set_personal_info(movie_id, "last_episode", f"Сезон {temp[from_id]['season']}, Серия {temp[from_id]['episode']}"):
         return_back(movie_id, peer_id, from_id)
         return
 
@@ -132,15 +120,15 @@ def change_last_timestamp(peer_id, payload, text, from_id):
   
   try:
     number = int(text)
-    if number > 0:
+    if number >= 0:
 
       if temp[from_id]["hour"] is None:
         temp[from_id]["hour"] = number
         send_message(peer_id, "Введите минуту, на которой остановились", keyboard = keyboard_return.get_keyboard())
         return
 
-      if number > 60:
-        send_message(peer_id, "Дружеское напоминание: минут в часе не более 60, как и секунд в минуте", keyboard = keyboard_return.get_keyboard())
+      if number >= 60:
+        send_message(peer_id, "Введите число от 0 до 59.", keyboard = keyboard_return.get_keyboard())
         return
       
       if temp[from_id]["minute"] is None:
@@ -157,7 +145,7 @@ def change_last_timestamp(peer_id, payload, text, from_id):
         return
     
     else:
-      send_message(peer_id, "Серия и сезон не могут быть нулевыми и отрицательными...", keyboard = keyboard_return.get_keyboard())
+      send_message(peer_id, "Время не может быть отрицательным.", keyboard = keyboard_return.get_keyboard())
       return
 
   
@@ -176,6 +164,9 @@ def change_comment(payload, text, from_id, peer_id):
     return_back(movie_id, peer_id, from_id)
     return
 
+  if not text:
+    send_message(peer_id, "Введите непустой комментарий.", keyboard_return.get_keyboard())
+    return
   if movie.set_personal_info(movie_id, "personal_comment", text):
           return_back(movie_id, peer_id, from_id)
           return

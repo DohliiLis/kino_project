@@ -7,7 +7,8 @@ from handlers.shared_list import print_shared_movie_info
 
 from database.movies import Movies
 
-from handlers.main_menu import show_personal_list
+from handlers.main_menu import show_current_list
+from database.lists import Lists
   
 #взаимодействия с приватными фильмами
 def action_with_private_movie(peer_id, from_id, user_id, payload):
@@ -27,7 +28,7 @@ def action_with_private_movie(peer_id, from_id, user_id, payload):
 
   if command == "delete_link":
     movie.delete_personal_info(movie_id, "watch_link")
-    if users_data[from_id]["current_list"] == "Личный Список":
+    if Lists().is_list_personal(users_data[from_id]["current_list"]):
         print_personal_movie_info(movie_id, peer_id)
                
     else:
@@ -41,7 +42,7 @@ def action_with_private_movie(peer_id, from_id, user_id, payload):
 
   if command == "delete_episode":
     movie.delete_personal_info(users_data[from_id]["current_movie"], "last_episode")
-    if users_data[from_id]["current_list"] == "Личный Список":
+    if Lists().is_list_personal(users_data[from_id]["current_list"]):
       print_personal_movie_info(movie_id, peer_id)
                
     else:
@@ -54,7 +55,7 @@ def action_with_private_movie(peer_id, from_id, user_id, payload):
 
   if command == "delete_timestamp":
     movie.delete_personal_info(users_data[from_id]["current_movie"], "last_timestamp")
-    if users_data[from_id]["current_list"] == "Личный Список":
+    if Lists().is_list_personal(users_data[from_id]["current_list"]):
         print_personal_movie_info(movie_id, peer_id)
                
     else:
@@ -88,8 +89,4 @@ def action_with_private_movie(peer_id, from_id, user_id, payload):
 
   if command == "return":
 
-    show_personal_list(from_id, user_id, peer_id)
-    users_data[from_id]["current_movie"] = None
-    users_data[from_id]["state"] = "personal_list"
-    return
-  
+    show_current_list(from_id, user_id, peer_id)

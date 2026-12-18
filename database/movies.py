@@ -1,4 +1,5 @@
 import sqlite3
+from contextlib import closing
 import os
 from datetime import datetime
 
@@ -16,10 +17,7 @@ DB_NAME = os.path.join(BASE_DIR, "bot.db")
 # - добавление комментария/таймкода/последней серии/рейтинга/ссылки
 # - проверка наличия комментария/таймкода/последней серии/рейтинга/ссылки
 # - удаление комментария/таймкода/последней серии/рейтинга/ссылки
-# - удаление списка фильмов по индексам
-# - удаление одного фильма 
-
-# необходимо реализовать:
+# - сохранение просмотра и связи со списком в одной транзакции
 
 # SQL запросы по которым создавались таблицы:
 
@@ -89,7 +87,7 @@ class Movies:
     return title.strip().casefold()
 
   def get_normalise_title(self, user_movie_id):
-    with sqlite3.connect(DB_NAME) as conn:
+    with closing(sqlite3.connect(DB_NAME)) as conn, conn:
       cursor = conn.execute("""
       SELECT normalized_title
       FROM movies
@@ -109,7 +107,7 @@ class Movies:
 
     request = ",".join("?" for _ in list_idx)
 
-    with sqlite3.connect(DB_NAME) as conn:
+    with closing(sqlite3.connect(DB_NAME)) as conn, conn:
       cursor = conn.execute(f"""
       SELECT user_movies.id, movies.title
       FROM movies
@@ -122,7 +120,7 @@ class Movies:
 
     return {row[1]: row[0] for row in movies_names_with_indexes} if movies_names_with_indexes else None  
 
-  def create_movie(self, name, type, year, user_id):
+  def create_movie(self, name, type, year, user_id, list_id, genres):
     if year > datetime.now().year or year <= 0:
       return None
 
@@ -130,20 +128,33 @@ class Movies:
     normalized_title = self.normalize_title(name)
 
     try:
-      with sqlite3.connect(DB_NAME) as conn:
-        conn.execute("""
+      with closing(sqlite3.connect(DB_NAME)) as conn, conn:
+        cursor = conn.execute("""
         INSERT INTO movies (title, normalized_title, type, year)
         VALUES (?, ?, ?, ?)
         ON CONFLICT(normalized_title) DO NOTHING
         """,
         (name, normalized_title, type, year))
 
+        is_new = cursor.rowcount == 1
         cursor = conn.execute("""
-        SELECT id FROM movies
+        SELECT id, type, year FROM movies
         WHERE normalized_title = ?
         """, (normalized_title,))
 
-        movie_id = cursor.fetchone()[0]
+        movie_id, stored_type, stored_year = cursor.fetchone()
+        if not is_new:
+          duplicate = conn.execute("""
+          SELECT 1 FROM list_movies JOIN user_movies ON user_movies.id = list_movies.user_movie_id
+          WHERE list_movies.list_id = ? AND user_movies.movie_id = ?
+          """, (list_id, movie_id)).fetchone()
+          if duplicate:
+            return False
+          if (stored_type, stored_year) != (type, year):
+            return "conflict"
+        else:
+          conn.executemany("INSERT INTO movie_genres (movie_id, genre_id) VALUES (?, ?)",
+                           [(movie_id, genre) for genre in genres])
         cursor = conn.execute("""
         INSERT INTO user_movies (user_id, movie_id, status)
         VALUES (?, ?, 'to watch')
@@ -152,24 +163,15 @@ class Movies:
 
         user_movie_id = cursor.fetchone()
 
-        return (movie_id, user_movie_id[0]) if user_movie_id else None
+        conn.execute("INSERT INTO list_movies (list_id, user_movie_id) VALUES (?, ?)",
+                     (list_id, user_movie_id[0]))
+        return True
 
     except sqlite3.IntegrityError:
       return None
 
-  def add_genres_to_movie(self, movie_id, genres):
-    with sqlite3.connect(DB_NAME) as conn:
-      for i in range(len(genres)):
-        cursor = conn.execute("""
-        INSERT OR IGNORE INTO movie_genres (movie_id, genre_id)
-        VALUES (?, ?)
-        """,
-        (movie_id, genres[i]))
- 
-      return True
-
   def get_movie_genres(self, user_movie_id):
-    with sqlite3.connect(DB_NAME) as conn:
+    with closing(sqlite3.connect(DB_NAME)) as conn, conn:
       cursor = conn.execute("""
       SELECT name
       FROM genres
@@ -185,7 +187,7 @@ class Movies:
     return ", ".join(row[0] for row in genres) if genres else None
 
   def get_movie_info(self, user_movie_id):
-    with sqlite3.connect(DB_NAME) as conn:
+    with closing(sqlite3.connect(DB_NAME)) as conn, conn:
       cursor = conn.execute("""
       SELECT movies.title, movies.type, movies.year, user_movies.status, user_movies.watch_link, user_movies.last_episode, user_movies.last_timestamp
       FROM movies
@@ -201,7 +203,7 @@ class Movies:
             "last_episode": movie_info[5], "last_timestamp": movie_info[6]} if movie_info is not None else None
 
   def get_personal_movie_info(self, user_movie_id):
-    with sqlite3.connect(DB_NAME) as conn:
+    with closing(sqlite3.connect(DB_NAME)) as conn, conn:
       cursor = conn.execute("""
       SELECT personal_comment, rating
       FROM user_movies
@@ -214,7 +216,7 @@ class Movies:
     return {"personal_comment": personal_info[0], "rating": personal_info[1]} if personal_info is not None else None
 
   def change_movie_status(self, movie_id, new_status):
-    with sqlite3.connect(DB_NAME) as conn:
+    with closing(sqlite3.connect(DB_NAME)) as conn, conn:
       cursor = conn.execute("""
       UPDATE user_movies
       SET status = ?
@@ -227,7 +229,7 @@ class Movies:
     return True if result else False
 
   def take_movie_status(self, movie_id):
-    with sqlite3.connect(DB_NAME) as conn:
+    with closing(sqlite3.connect(DB_NAME)) as conn, conn:
       cursor = conn.execute("""
       SELECT status
       FROM user_movies
@@ -240,7 +242,7 @@ class Movies:
     return current_status[0] if current_status is not None else None
 
   def set_personal_info(self, movie_id, set_to, info):
-    with sqlite3.connect(DB_NAME) as conn:
+    with closing(sqlite3.connect(DB_NAME)) as conn, conn:
       cursor = conn.execute(f"""
       UPDATE user_movies
       SET {set_to} = ?
@@ -254,7 +256,7 @@ class Movies:
     return True if result else False
 
   def is_info_is_NULL(self, movie_id, take_from):
-    with sqlite3.connect(DB_NAME) as conn:
+    with closing(sqlite3.connect(DB_NAME)) as conn, conn:
       cursor = conn.execute(f"""
       SELECT {take_from}
       FROM user_movies
@@ -267,7 +269,7 @@ class Movies:
     return True if result[0] is None else False
 
   def delete_personal_info(self, movie_id, delete_from):
-    with sqlite3.connect(DB_NAME) as conn:
+    with closing(sqlite3.connect(DB_NAME)) as conn, conn:
       cursor = conn.execute(f"""
       UPDATE user_movies
       SET {delete_from} = NULL
@@ -276,32 +278,6 @@ class Movies:
       """,
       (movie_id, ))
       
-      result = cursor.fetchall()
-
-    return True if result else False
-
-  def delete_movie_by_index(self, movie_id):
-    with sqlite3.connect(DB_NAME) as conn:
-      cursor = conn.execute("""
-      DELETE FROM user_movies
-      WHERE id = ?
-      RETURNING *
-      """,
-      (movie_id,))
-
-      result = cursor.fetchall()
-
-    return True if result else False
-
-  def delete_movies_by_indexes(self, list_movie_id):
-    with sqlite3.connect(DB_NAME) as conn:
-      cursor = conn.execute("""
-      DELETE FROM user_movies
-      WHERE id = ?
-      RETURNING *
-      """,
-      list_movie_id)
-
       result = cursor.fetchall()
 
     return True if result else False

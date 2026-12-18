@@ -1,9 +1,9 @@
 from bot.vk_client import send_message
 from bot.states import users_data
-from bot.keyboards import keyboard_main_menu, keyboard_return, create_keyboard_shared_movies
+from bot.keyboards import keyboard_main_menu, keyboard_return, keyboard_acception
 
 from database.lists import Lists
-from database.movies import Movies
+from handlers.main_menu import show_current_list, show_shared_lists
 
 #меню совместных списков
 def my_shared_lists_menu(payload, peer_id, from_id, user_id):
@@ -19,18 +19,33 @@ def my_shared_lists_menu(payload, peer_id, from_id, user_id):
     users_data[from_id]["state"] = "main_menu"
     return
 
-  if command == "view_list":
-    lists = Lists()
-    movies = Movies()
+  lists = Lists()
+  data = users_data[from_id]
 
-    current_list = payload.get("list_idx")
-    user_role = lists.get_user_role(current_list, user_id)
-    list_name = payload.get("name")
-    movies_in_list_id = lists.get_movies_in_list_id(current_list)
-    movie_names = movies.get_movies_names_with_indexes(movies_in_list_id)
+  if data["state"] == "answer_invitation":
+    if payload.get("answer") not in ("YES", "NO"):
+      send_message(peer_id, "Принять приглашение?", keyboard_acception.get_keyboard())
+      return
+    accept = payload["answer"] == "YES"
+    if not lists.answer_invitation(data.pop("invitation"), user_id, accept):
+      send_message(peer_id, "Приглашение больше не действует.")
+    else:
+      send_message(peer_id, "Вы вступили в список!" if accept else "Приглашение отклонено.")
 
-    send_message(peer_id, str(list_name), keyboard = create_keyboard_shared_movies(movie_names, user_role))
-
-    users_data[from_id]["current_list"] = list_name
-    users_data[from_id]["state"] = "shared_list"
-    return
+  elif command == "invitation":
+    for idx, name, owner in lists.get_invitations(user_id):
+      if idx == payload.get("id"):
+        data.update(state="answer_invitation", invitation=idx)
+        send_message(peer_id, f"{owner} приглашает вас в список «{name}». Принять приглашение?",
+                     keyboard_acception.get_keyboard())
+        return
+    send_message(peer_id, "Приглашение больше не действует.")
+    
+  elif command == "view_list":
+    list_id = payload.get("list_idx")
+    if lists.get_user_role(list_id, user_id) and not lists.is_list_personal(list_id):
+      data["current_list"] = list_id
+      show_current_list(from_id, user_id, peer_id)
+      return
+    send_message(peer_id, "Список больше недоступен.")
+  show_shared_lists(peer_id, user_id, payload.get("page", 0))

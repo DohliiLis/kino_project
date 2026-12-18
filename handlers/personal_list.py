@@ -1,4 +1,8 @@
+import random
 from bot.vk_client import send_message
+from handlers.shared_list import print_shared_movie_info
+from handlers.main_menu import show_current_list
+from database.lists import Lists
 from bot.states import users_data
 from bot.keyboards import keyboard_main_menu, keyboard_return, create_keyboard_action_with_movie
 
@@ -41,8 +45,8 @@ def print_personal_movie_info(idx, peer_id):
   f"Моя оценка: {rating}\n", 
   keyboard = create_keyboard_action_with_movie(idx))
 
-# персональный список
-def personal_list(payload, peer_id, from_id):
+# Открытие просмотра и добавление одинаковы в обоих списках.
+def personal_list(payload, peer_id, from_id, user_id):
   command = payload.get("command")
 
   if command == "new_movie":
@@ -56,9 +60,19 @@ def personal_list(payload, peer_id, from_id):
     users_data[from_id]["state"] = "main_menu"
     return
 
-  if command == "view_movie_info":
-    idx = payload.get("index")
-    print_personal_movie_info(idx, peer_id)
-    users_data[from_id]["current_movie"] = idx
-    users_data[from_id]["state"] = "private_movie"
-    return
+  if command in ("view_movie_info", "random"):
+    data = users_data[from_id]
+    ids = Lists().get_movies_in_list_id(data["current_list"]) or []
+    if not ids:
+      send_message(peer_id, "Список пока пуст. Сначала добавьте просмотр.")
+    else:
+      idx = random.choice(ids) if command == "random" else payload.get("index")
+      if idx in ids:
+        if data["state"] == "personal_list":
+          print_personal_movie_info(idx, peer_id)
+        else:
+          print_shared_movie_info(idx, peer_id)
+        data.update(current_movie=idx, state="private_movie")
+        return
+      send_message(peer_id, "Этот просмотр уже недоступен.")
+  show_current_list(from_id, user_id, peer_id, payload.get("page", 0))

@@ -19,64 +19,56 @@ keyboard_main_menu.add_button("Мои Совместные Списки", color 
 keyboard_main_menu.add_line()
 keyboard_main_menu.add_button("Помощь", color = VkKeyboardColor.SECONDARY, payload = {"command": "help"})
 
-#динамическая клавиатура для совместных списков
-def create_keyboard_lists(shared_lists_names):
-  keyboard = VkKeyboard(inline = True)
+# Оставляем строки для навигации и действий. VK допускает 6 строк inline.
+def add_page(keyboard, items, page, size):
+  start = page * size
+  for label, payload in items[start:start + size]:
+    keyboard.add_button(label[:39] + "…" if len(label) > 40 else label, payload=payload)
+    keyboard.add_line()
+  if page > 0:
+    keyboard.add_button("Назад", payload={"command": "page", "page": page - 1})
+  if start + size < len(items):
+    keyboard.add_button("Далее", payload={"command": "page", "page": page + 1})
+  keyboard.add_button("<-- Вернуться обратно", color=VkKeyboardColor.NEGATIVE, payload={"command": "return"})
 
-  keyboard.add_button("Создать Совместный Список", color = VkKeyboardColor.POSITIVE, payload = {"command": "new_shared_list"})
+def create_keyboard_lists(shared_lists_names, invitations, page=0):
+  keyboard = VkKeyboard(inline=True)
+  keyboard.add_button("Создать Совместный Список", color=VkKeyboardColor.POSITIVE, payload={"command": "new_shared_list"})
   keyboard.add_line()
-
-  if shared_lists_names is not None:
-    for list_name, idx in shared_lists_names.items():
-      keyboard.add_button(list_name, color = VkKeyboardColor.SECONDARY, payload = {"command": "view_list", "list_idx": idx, "name": list_name})
-      keyboard.add_line()
-
-  keyboard.add_button("<-- Вернуться обратно", color = VkKeyboardColor.NEGATIVE, payload = {"command": "return"})
-
+  items = [(f"Приглашение #{idx}: {name}", {"command": "invitation", "id": idx})
+           for idx, name, owner in invitations]
+  items += [(f"#{idx} {name}", {"command": "view_list", "list_idx": idx})
+            for name, idx in shared_lists_names]
+  add_page(keyboard, items, page, 4)
   return keyboard.get_keyboard()
 
-#динамическая клавиатура для фильмов личного списка
-def create_keyboard_personal_movies(movies_dic):
-  keyboard = VkKeyboard(inline = True)
-
-  keyboard.add_button("Добавить Просмотр", color = VkKeyboardColor.POSITIVE, payload = {"command": "new_movie"})
+def create_keyboard_personal_movies(movies_dic, page=0, role=None):
+  keyboard = VkKeyboard(inline=True)
+  keyboard.add_button("Добавить Просмотр", color=VkKeyboardColor.POSITIVE, payload={"command": "new_movie"})
+  keyboard.add_button("Рандомайзер", color=VkKeyboardColor.PRIMARY, payload={"command": "random"})
   keyboard.add_line()
-
-  if movies_dic is not None:
-    for movie, idx in movies_dic.items():
-      keyboard.add_button(movie, color = VkKeyboardColor.SECONDARY, payload = {"command": "view_movie_info", "index": idx})
-      keyboard.add_line()
-
-  keyboard.add_button("<-- Вернуться обратно", color = VkKeyboardColor.NEGATIVE, payload = {"command": "return"})
-
-  return keyboard.get_keyboard()
-
-def create_keyboard_shared_movies(movies_dic, role):
-  keyboard = VkKeyboard(inline = True)
-
-  keyboard.add_button("Добавить Просмотр", color = VkKeyboardColor.POSITIVE, payload = {"command": "new_movie"})
-  keyboard.add_line()
-
-  if movies_dic is not None:
-    for movie, idx in movies_dic.items():
-      keyboard.add_button(movie, color = VkKeyboardColor.SECONDARY, payload = {"command": "view_movie_info", "index": idx})
-      keyboard.add_line()
-
-  keyboard.add_button("<-- Вернуться обратно", color = VkKeyboardColor.NEGATIVE, payload = {"command": "return"})
-
-  keyboard.add_line()
-  
   if role == "creator":
-    keyboard.add_button("Удалить Список", color = VkKeyboardColor.NEGATIVE, payload = {"command": "delete_list"})
-  else:
-    keyboard.add_button("Покинуть Список", color = VkKeyboardColor.NEGATIVE, payload = {"command": "leave_list"})
-  
+    keyboard.add_button("Пригласить по нику", payload={"command": "invite"})
+    keyboard.add_button("Удалить Список", color=VkKeyboardColor.NEGATIVE, payload={"command": "delete_list"})
+    keyboard.add_line()
+  elif role == "member":
+    keyboard.add_button("Покинуть Список", color=VkKeyboardColor.NEGATIVE, payload={"command": "leave_list"})
+    keyboard.add_line()
+  items = [(name, {"command": "view_movie_info", "index": idx})
+           for name, idx in (movies_dic or {}).items()]
+  add_page(keyboard, items, page, 3 if role else 4)
   return keyboard.get_keyboard()
+
+def create_keyboard_shared_movies(movies_dic, role, page=0):
+  return create_keyboard_personal_movies(movies_dic, page, role)
 
 #клавиатура выбора типа просмотра
 keyboard_choise_type = VkKeyboard(inline = True)
 keyboard_choise_type.add_button("Сериал", color = VkKeyboardColor.SECONDARY, payload = {"command": "set_type", "type": "serial"})
 keyboard_choise_type.add_button("Фильм", color = VkKeyboardColor.SECONDARY, payload = {"command": "set_type", "type": "film"})
+
+keyboard_choise_type.add_line()
+keyboard_choise_type.add_button("<-- Вернуться обратно", color=VkKeyboardColor.NEGATIVE, payload={"command": "return"})
 
 #клавиатура возврата
 keyboard_return = VkKeyboard(inline = True)
@@ -98,6 +90,8 @@ keyboard_choise_genre.add_button("Фантастика", color = VkKeyboardColor
 keyboard_choise_genre.add_button("Мультфильм", color = VkKeyboardColor.SECONDARY, payload = {"command": "set_genre", "genre_idx": 8})
 keyboard_choise_genre.add_line()
 keyboard_choise_genre.add_button("Завершить Выбор", color = VkKeyboardColor.POSITIVE, payload = {"command": "complete"})
+
+keyboard_choise_genre.add_button("Отмена", color=VkKeyboardColor.NEGATIVE, payload={"command": "return"})
 
 #клавиатура действий с просмотром
 def create_keyboard_action_with_movie(movie_id):

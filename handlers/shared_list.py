@@ -1,8 +1,10 @@
 from bot.vk_client import send_message
 from bot.states import users_data
-from bot.keyboards import create_shared_movie_keyboard, keyboard_return
+from bot.keyboards import create_shared_movie_keyboard, keyboard_return, keyboard_acception
 
-from handlers.main_menu import show_shared_lists
+from handlers.main_menu import show_shared_lists, show_current_list
+from database.account import Account
+from database.lists import Lists
 
 from database.movies import Movies
 
@@ -38,25 +40,50 @@ def print_shared_movie_info(idx, peer_id):
   f"Последний таймкод: {last_timestamp}\n\n",
   keyboard = create_shared_movie_keyboard(idx))
 
-def shared_list(payload, peer_id, from_id, user_id):
+def shared_list(text, payload, peer_id, from_id, user_id):
   command = payload.get("command")
+  data = users_data[from_id]
+  lists = Lists()
+  list_id = data["current_list"]
+  role = lists.get_user_role(list_id, user_id)
 
-  if command == "new_movie":
-
-    send_message(peer_id, "Введи полное название фильма/сериала", keyboard = keyboard_return.get_keyboard())
-    users_data[from_id]["state"] = "create_movie"
+  if data["state"] == "invite" and role == "creator":
+    if command != "return":
+      matches = Account.find_by_name(text)
+      if len(matches) != 1:
+        send_message(peer_id, "Нужен точный ник одного зарегистрированного пользователя. Попробуйте ещё.",
+                     keyboard_return.get_keyboard())
+        return
+      if lists.invite(list_id, user_id, matches[0]):
+        send_message(peer_id, "Приглашение доступно другу в разделе «Мои Совместные Списки».")
+      else:
+        send_message(peer_id, "Этот пользователь уже в списке или приглашён.")
+    show_current_list(from_id, user_id, peer_id)
     return
 
-  if command == "return":
+  if data["state"] in ("delete_list", "leave_list"):
+    if payload.get("answer") == "NO":
+      show_current_list(from_id, user_id, peer_id)
+    elif payload.get("answer") == "YES":
+      if data["state"] == "delete_list" and role == "creator":
+        lists.delete_list(list_id, user_id)
+      elif data["state"] == "leave_list" and role == "member":
+        lists.leave_list(list_id, user_id)
+      show_shared_lists(peer_id, user_id)
+    else:
+      send_message(peer_id, "Подтвердите действие.", keyboard_acception.get_keyboard())
+    return
 
+  if command == "invite" and role == "creator":
+    data["state"] = "invite"
+    send_message(peer_id, "Введите ник друга в боте.", keyboard_return.get_keyboard())
+  elif command == "delete_list" and role == "creator":
+    data["state"] = command
+    send_message(peer_id, "Удалить список и все его просмотры для всех участников?", keyboard_acception.get_keyboard())
+  elif command == "leave_list" and role == "member":
+    data["state"] = command
+    send_message(peer_id, "Покинуть список? Просмотры останутся у участников.", keyboard_acception.get_keyboard())
+  elif command == "return":
     show_shared_lists(peer_id, user_id)
-    users_data[from_id]["state"] = "my_shared_lists_menu"
-    users_data[from_id]["current_list"] = None
-    return
-
-  if command == "view_movie_info":
-    idx = payload.get("index")
-    print_shared_movie_info(idx, peer_id)
-    users_data[from_id]["current_movie"] = idx
-    users_data[from_id]["state"] = "private_movie"
-    return
+  else:
+    show_current_list(from_id, user_id, peer_id, payload.get("page", 0))
